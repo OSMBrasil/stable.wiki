@@ -49,9 +49,37 @@ n        | avg_len | max_len | min_len
 ---------|---------|---------|---------
  151.288 |     3,5 |     476 |       0
 
+Para comparar com REL4 e REL5, RELs 7a e  7b: 
+
+n   | avg_len | max_len | min_len 
+-------|---------|---------|---------
+ 86275 |     4.2 |     476 |       1
+
+n   | avg_len | max_len | min_len 
+---------|---------|---------|---------
+1 |     2.0 |       2 |       2
+
+RELs 6a (rels) e 6b (ways):
+
+n   | avg_len | max_len | min_len 
+---------|---------|---------|---------
+60 |     3.0 |      10 |       2
+
+n   | avg_len | max_len | min_len 
+---------|---------|---------|---------
+ 4310669 |     2.2 |      56 |       1
+
 ## Scripts
 
 ```sql
+-- REL7a e 7b: variações de REL7.
+SELECT count(*) n, round(avg(len),1) avg_len, 
+         max(len) max_len, min(len) min_len
+FROM (
+    select (SELECT COUNT(*) FROM jsonb_object_keys(pw.tags)) len 
+    from  planet_osm_rels pw WHERE id IN (select -osm_id FROM planet_osm_polygon WHERE osm_id<0) 
+) t;
+
 -- REL6:   lenta
 SELECT count(*) n, round(avg(len),1) avg_len, 
          max(len) max_len, min(len) min_len
