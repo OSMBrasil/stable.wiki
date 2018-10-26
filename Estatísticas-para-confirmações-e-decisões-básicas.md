@@ -1,6 +1,6 @@
 Estatísticas sobre o [backup definido em `src/prepare01.sh`](https://github.com/OSMBrasil/stable/blob/master/src/prepare01.sh).  Versão atual em [brazil-latest.osm.md](https://github.com/OSMBrasil/stable/blob/master/brazil-latest.osm.md). Scripts SQL:
 
-## Confirmações
+## Quantidade de itens
 Resultados dos relatórios REL1,  REL2 e REL3. Números na forma `1.234.567,00`.
 
 n_nodes  | n_ways  | n_rels |  n_tot_eles  
@@ -15,7 +15,7 @@ n_lns_w | n_lns_r | n_lns2  | n_pgs_w | n_pgs_r | n_pgs2
 --------|---------|---------|---------|---------|--------
 3.796.335 |   72.895 | **3.869.230** | 4.310.669 |   86.275 | **4.396.944**
 
-## Análise de tags
+## Quantidade de tags
 
 Resultados de REL4, relativo ao número de elementos nas tags de line's:
 
