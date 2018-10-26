@@ -17,9 +17,13 @@ n_lns_w | n_lns_r | n_lns2  | n_pgs_w | n_pgs_r | n_pgs2
 
 resultados de REL4, relativo ao número de elementos nas tags de line's:
 
-n_lns   |  n_r  | avg_len_r | max_len_r | min_len_r |   n_lns   | avg_len_w | max_len_w | min_len_w 
----------|-------|-----------|-----------|-----------|---------|-----------|-----------|-----------
-3.869.230 | 72.895 |      13,9 |       480 |         5 | 3.796.335 |       7,3 |        37 |         6
+n   |  n_r  | avg_len_r | max_len_r | min_len_r     
+---------|-------|-----------|-----------|-----------
+3.869.230 | 72.895 |      13,9 |       480 |         5 
+
+n_w   | avg_len_w | max_len_w | min_len_w 
+--------|-----------|-----------|-----------
+3.796.335 |     7,3 |      37 |    6
 
 ```sql
 -- REL4:
