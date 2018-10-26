@@ -1,3 +1,4 @@
+Estatísticas para confirmações e decisões básicas... 
 Estatísticas sobre o [backup definido em `src/prepare01.sh`](https://github.com/OSMBrasil/stable/blob/master/src/prepare01.sh).  Versão atual em [brazil-latest.osm.md](https://github.com/OSMBrasil/stable/blob/master/brazil-latest.osm.md). Scripts SQL:
 
 ## Quantidade de itens
