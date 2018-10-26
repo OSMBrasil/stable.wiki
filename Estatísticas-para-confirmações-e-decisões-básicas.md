@@ -49,7 +49,7 @@ n        | avg_len | max_len | min_len
 ---------|---------|---------|---------
  151.288 |     3,5 |     476 |       0
 
-Para comparar com REL4 e REL5, RELs 7a e  7b: 
+(LIXO REFAZER) Para comparar com REL4 e REL5, RELs 7a e  7b: 
 
 n   | avg_len | max_len | min_len 
 -------|---------|---------|---------
