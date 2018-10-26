@@ -31,15 +31,35 @@ Resultados de REL5, relativo ao número de elementos nas tags de polygon's:
 
 n   |  n_r  | avg_len_r | max_len_r | min_len_r     
 ---------|-------|-----------|-----------|-----------
-4.396.944 |86.275 |       7.8 |       480 |         5
+4.396.944 |86.275 |       7,8 |       480 |         5
 
 n_w   | avg_len_w | max_len_w | min_len_w 
 --------|-----------|-----------|-----------
-4.310.669 |       6.8 |        58 |         6
+4.310.669 |       6,8 |        58 |         6
+
+Resultados de REL6, relativo ao número de elementos nas tags de way's:
+
+n        | avg_len | max_len | min_len 
+---------|---------|---------|---------
+ 8.335.298 |     2,3 |      56 |       0
+
+Resultados de REL7, relativo ao número de elementos nas tags de relation's:
+
+n        | avg_len | max_len | min_len 
+---------|---------|---------|---------
+ 151.288 |     3,5 |     476 |       0
 
 ## Scripts
 
 ```sql
+-- REL6:   lenta
+SELECT count(*) n, round(avg(len),1) avg_len, 
+         max(len) max_len, min(len) min_len
+FROM (
+    select (SELECT COUNT(*) FROM jsonb_object_keys(pw.tags)) len 
+    from  planet_osm_ways pw -- REL7: planet_osm_rels
+) t;
+
 -- REL4:
 SELECT count(*) n, 
        count(len_r) n_r, round(avg(len_r),1) avg_len_r, 
