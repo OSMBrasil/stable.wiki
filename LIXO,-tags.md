@@ -1,5 +1,13 @@
 Criar arquivo com contagens das mais frequentes
 
+-----
+```sql
+select count(*) 
+from planet_osm_rels  where tags->>'type' ='boundary' and tags?'IBGE:GEOCODIGO';
+```
+.. buscar polygons dentro dessas rels e depois conferir se tags ainda funcionam resultando no mesmo conjunto...
+lembrar que municipios poderiam ser ways.
+
 ----
 ```SQL 
 SELECT x, count(*) n FROM (
