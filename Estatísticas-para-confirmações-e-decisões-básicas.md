@@ -15,7 +15,9 @@ n_lns_w | n_lns_r | n_lns2  | n_pgs_w | n_pgs_r | n_pgs2
 --------|---------|---------|---------|---------|--------
 3.796.335 |   72.895 | **3.869.230** | 4.310.669 |   86.275 | **4.396.944**
 
-resultados de REL4, relativo ao número de elementos nas tags de line's:
+## Análise de tags
+
+Resultados de REL4, relativo ao número de elementos nas tags de line's:
 
 n   |  n_r  | avg_len_r | max_len_r | min_len_r     
 ---------|-------|-----------|-----------|-----------
@@ -25,7 +27,7 @@ n_w   | avg_len_w | max_len_w | min_len_w
 --------|-----------|-----------|-----------
 3.796.335 |     7,3 |      37 |    6
 
-resultados de REL5, relativo ao número de elementos nas tags de polygon's:
+Resultados de REL5, relativo ao número de elementos nas tags de polygon's:
 
 n   |  n_r  | avg_len_r | max_len_r | min_len_r     
 ---------|-------|-----------|-----------|-----------
@@ -34,6 +36,8 @@ n   |  n_r  | avg_len_r | max_len_r | min_len_r
 n_w   | avg_len_w | max_len_w | min_len_w 
 --------|-----------|-----------|-----------
 4.310.669 |       6.8 |        58 |         6
+
+## Scripts
 
 ```sql
 -- REL4:
