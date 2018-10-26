@@ -15,8 +15,28 @@ n_lns_w | n_lns_r | n_lns2  | n_pgs_w | n_pgs_r | n_pgs2
 --------|---------|---------|---------|---------|--------
 3.796.335 |   72.895 | **3.869.230** | 4.310.669 |   86.275 | **4.396.944**
 
+resultados de REL4, relativo ao número de elementos nas tags de line's:
+
+n_lns   |  n_r  | avg_len_r | max_len_r | min_len_r |   n_lns   | avg_len_w | max_len_w | min_len_w 
+---------|-------|-----------|-----------|-----------|---------|-----------|-----------|-----------
+3.869.230 | 72.895 |      13,9 |       480 |         5 | 3.796.335 |       7,3 |        37 |         6
 
 ```sql
+-- REL4:
+SELECT count(*) n, 
+       count(len_r) n_r, round(avg(len_r),1) avg_len_r, 
+         max(len_r) max_len_r, min(len_r) min_len_r, 
+       count(len_w) n_w, round(avg(len_w),1) avg_len_w, 
+         max(len_w) max_len_w, min(len_w) min_len_w 
+FROM (
+  select CASE WHEN osm_id<0 THEN len ELSE NULL END len_r, 
+         CASE WHEN osm_id>0 THEN len ELSE NULL END len_w 
+  FROM (
+    select osm_id, array_length(akeys(tags),1) len 
+    from  planet_osm_line
+  ) t1
+) t2;
+
 -- REL1:
 SELECT n_nodes, n_ways, n_rels, n_nodes+n_ways+n_rels n_tot_eles
 FROM (SELECT 
