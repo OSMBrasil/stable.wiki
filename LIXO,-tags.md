@@ -1,5 +1,88 @@
 Criar arquivo com contagens das mais frequentes
 
+----
+```SQL 
+SELECT x, count(*) n FROM (
+  SELECT jsonb_object_keys(pw.tags) x 
+  FROM  planet_osm_rels pw
+) t group by 1 
+HAVING count(*)>10 
+ORDER BY 2 desc,1;
+```
+Resultados:
+```
+            x             |   n    
+--------------------------+--------
+ type                     | 151092
+ restriction              |  51095
+ name                     |  39245
+ source                   |  28047
+ building                 |  25530
+ boundary                 |  24748
+ admin_level              |  23506
+ natural                  |  14623
+ landuse                  |  14329
+ height                   |  13647
+ IBGE:GEOCODIGO           |  12254
+ ref                      |   7411
+ population               |   6215
+ wikidata                 |   6169
+ wikipedia                |   6018
+ route                    |   5976
+ place                    |   5669
+ operator                 |   5496
+ network                  |   4596
+ addr:street              |   4166
+ addr:housenumber         |   3630
+ public_transport:version |   3165
+ source:population        |   3120
+ border_type              |   2899
+ public_transport         |   2801
+ leisure                  |   2647
+ amenity                  |   2301
+ from                     |   2007
+ to                       |   1998
+ water                    |   1707
+ waterway                 |   1697
+ alt_name                 |   1543
+ fixme                    |   1442
+ addr:neighbourhood       |   1287
+ addr:city                |   1137
+ level                    |   1109
+...
+ official_name:cs         |     12
+ official_name:es         |     12
+ ref:vatin                |     12
+ seamark:harbour:category |     12
+ smoking                  |     12
+ source_ref               |     12
+ train                    |     12
+ url                      |     12
+ wood                     |     12
+ CARACTERIS               |     11
+ ESPECIEPRE               |     11
+ branch                   |     11
+ collection               |     11
+ construction             |     11
+ fax                      |     11
+ generator:source         |     11
+ heritage                 |     11
+ motorcycle               |     11
+ name:als                 |     11
+ name:bm                  |     11
+ name:co                  |     11
+ name:hak                 |     11
+ name:szl                 |     11
+ name:tzl                 |     11
+ name:zu                  |     11
+ official_name:ru         |     11
+ plant:output:electricity |     11
+ roof:levels              |     11
+ social_facility:for      |     11
+(465 rows)
+``` 
+
+
 ```sql
 SELECT x, count(*) n FROM (
   SELECT jsonb_object_keys(pw.tags) x 
