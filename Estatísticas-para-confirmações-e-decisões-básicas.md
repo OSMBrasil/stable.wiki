@@ -25,6 +25,16 @@ n_w   | avg_len_w | max_len_w | min_len_w
 --------|-----------|-----------|-----------
 3.796.335 |     7,3 |      37 |    6
 
+resultados de REL5, relativo ao número de elementos nas tags de polygon's:
+
+n   |  n_r  | avg_len_r | max_len_r | min_len_r     
+---------|-------|-----------|-----------|-----------
+4.396.944 |86.275 |       7.8 |       480 |         5
+
+n_w   | avg_len_w | max_len_w | min_len_w 
+--------|-----------|-----------|-----------
+4.310.669 |       6.8 |        58 |         6
+
 ```sql
 -- REL4:
 SELECT count(*) n, 
@@ -37,7 +47,7 @@ FROM (
          CASE WHEN osm_id>0 THEN len ELSE NULL END len_w 
   FROM (
     select osm_id, array_length(akeys(tags),1) len 
-    from  planet_osm_line
+    from  planet_osm_line -- REL5: planet_osm_polygon
   ) t1
 ) t2;
 
