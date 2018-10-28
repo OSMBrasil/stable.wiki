@@ -45,7 +45,7 @@ CREATE or replace FUNCTION stable.getgeom_city(
  FROM planet_osm_polygon
  WHERE tags->>'admin_level'='8' AND  CASE 
   WHEN length(p_cod_ibge)=7 THEN p_cod_ibge=tags->>'IBGE:GEOCODIGO' 
-  ELSE p_cod_ibge::int = substr(tags->>'IBGE:GEOCODIGO',3,5)::int
+  ELSE p_cod_ibge::bigint = (tags->>'IBGE:GEOCODIGO')::bigint
   END
 $f$ LANGUAGE SQL IMMUTABLE;
 ```
