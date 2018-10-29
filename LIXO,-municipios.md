@@ -164,7 +164,8 @@ FROM stable.city_test_names munic, LATERAL (
 -- verificando ST_dump() polygons... 
 SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, 
        round(st_area(t2.way,true)/1000000.0) km2, 
-       round(st_perimeter(t2.way,true)/1000.0) km
+       round(st_perimeter(t2.way,true)/1000.0) km,
+       (SELECT members->'admin_centre-n'->0 FROM planet_osm_rels WHERE id=t2.osm_id) admin_centre_node
 FROM stable.city_test_names munic, 
 LATERAL (
   SELECT -osm_id osm_id, way 
@@ -174,7 +175,7 @@ LATERAL (
 LATERAL (
   SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n 
   FROM ST_Dump(t2.way) tt
-) t3;
+) t3; 
 
 -- verificando ST_dump() lines...
 SELECT munic.name_path, 
@@ -211,10 +212,20 @@ CREATE or replace FUNCTION stable.osm_to_jsonb(hstore) RETURNS JSONb AS $f$
    SELECT hstore_to_jsonb_loose($1) - stable.osm_to_jsonb_remove()
 $f$ LANGUAGE SQL IMMUTABLE;
 
+CREATE or replace FUNCTION stable.jsonb_members(jsonb) RETURNS jsonb AS $f$
+  SELECT jsonb_object_agg(tg,val)
+  FROM (
+    SELECT v ||'-'||substr(k,1,1) as tg,  jsonb_agg(substr(k,2)::bigint) as val
+    FROM jsonb_each_text($1) t(k,v)
+    GROUP BY 1
+  ) t
+$f$ LANGUAGE SQL IMMUTABLE;
 
 alter table planet_osm_line alter column tags type jsonb USING stable.osm_to_jsonb(tags);
 alter table planet_osm_polygon alter column tags type jsonb USING stable.osm_to_jsonb(tags); 
 alter table planet_osm_rels alter column tags type jsonb USING stable.osm_to_jsonb(tags);
+alter table planet_osm_rels alter column members type jsonb USING stable.jsonb_members(jsonb_object(members));
+
 ```
 
 ## Teste da geometria
