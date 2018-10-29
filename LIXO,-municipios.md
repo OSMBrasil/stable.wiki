@@ -126,7 +126,19 @@ CREATE or replace FUNCTION stable.osm_to_jsonb_remove_prefix(jsonb,text default 
 $f$ LANGUAGE SQL IMMUTABLE;
 
 /*
-
+-- tags essenciais:
+SELECT munic.name_path, t2.id, 
+       t2.tags 
+        - stable.osm_to_jsonb_remove() 
+        - stable.osm_to_jsonb_remove_prefix(t2.tags,'name:')
+        - array['flag','website']
+       AS tags_clean
+FROM stable.city_test_names munic, LATERAL (
+  SELECT id, tags 
+  FROM planet_osm_rels 
+  WHERE id=stable.getcity_rels_id(munic.name_path)
+) t2
+;
 
 -- verificando lixo ST_CollectionExtract() nada... 
 SELECT munic.name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way)
@@ -135,7 +147,6 @@ FROM stable.city_test_names munic, LATERAL (
   FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
 ) t2
 ;
-
 -- verificando ST_dump() polygon... 
 SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, round(st_area(t2.way,true)/1000000.0) km2
 FROM stable.city_test_names munic, 
