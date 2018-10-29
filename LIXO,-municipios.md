@@ -54,6 +54,13 @@ CREATE or replace FUNCTION stable.lexname_to_path( p_lexname text ) RETURNS text
   FROM regexp_split_to_table(p_lexname, E'[\\.\\s]+') t
 $f$ LANGUAGE SQL IMMUTABLE;
 
+
+CREATE TABLE stable.city_test_names AS
+  SELECT unnest(
+    '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
+  ) name_path
+;
+
 CREATE or replace FUNCTION stable.getcity_rels_id(
   p_cod_ibge text  -- código IBGE do município, wikidata-id, lex-name ou path-name
   ,p_admin_level text default '8'
@@ -107,7 +114,7 @@ CREATE or replace FUNCTION stable.getcity_line_geom(
 ) RETURNS geometry AS $f$
  SELECT way
  FROM planet_osm_line
- WHERE osm_id = stable.getcity_rels_id(p_cod_ibge,$2)
+ WHERE -osm_id = stable.getcity_rels_id(p_cod_ibge,$2)
 $f$ LANGUAGE SQL IMMUTABLE;
 
 CREATE or replace FUNCTION stable.osm_to_jsonb_remove_prefix(jsonb,text default 'name:') RETURNS text[] AS $f$
@@ -119,31 +126,42 @@ CREATE or replace FUNCTION stable.osm_to_jsonb_remove_prefix(jsonb,text default 
 $f$ LANGUAGE SQL IMMUTABLE;
 
 /*
--- verificando ST_CollectionExtract() nada... 
-WITH munic AS (
-  SELECT unnest(
-    '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
-  ) name_path
-)
-SELECT name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way)
-FROM munic, LATERAL (
+
+
+-- verificando lixo ST_CollectionExtract() nada... 
+SELECT munic.name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way)
+FROM stable.city_test_names munic, LATERAL (
   SELECT -osm_id osm_id, ST_CollectionExtract(way,1) sc, way 
   FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
 ) t2
 ;
 
--- verificando ST_dump()... 
-WITH munic AS (
-  SELECT unnest(
-    '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
-  ) name_path
-)
-SELECT name_path, t2.osm_id, t3.n, t3.tps, round(st_area(t2.way,true)/1000000.0) km2
-FROM munic, LATERAL (
-  SELECT -osm_id osm_id, ST_CollectionExtract(way,1) sc, way 
-  FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
-) t2, LATERAL (SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n FROM ST_Dump(t2.way) tt) t3
-;
+-- verificando ST_dump() polygon... 
+SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, round(st_area(t2.way,true)/1000000.0) km2
+FROM stable.city_test_names munic, 
+LATERAL (
+  SELECT -osm_id osm_id, way 
+  FROM planet_osm_polygon 
+  WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
+) t2,
+LATERAL (
+  SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n 
+  FROM ST_Dump(t2.way) tt
+) t3;
+
+
+-- verificando ST_dump() line... 
+SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, round(st_length(t2.way,true)/1000.0) km
+FROM stable.city_test_names munic, 
+LATERAL (
+  SELECT -osm_id osm_id, way 
+  FROM planet_osm_line
+  WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
+) t2,
+LATERAL (
+  SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n 
+  FROM ST_Dump(t2.way) tt
+) t3;
 */
 ```
 ## Inits
