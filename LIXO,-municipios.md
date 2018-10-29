@@ -1,6 +1,17 @@
 A tabela primária de identificação de municípios é a http://datasets.ok.org.br/city-codes
 A partir dela simplesmente verificamos se há ou não consistência no OSM. A contagem de 5570 mostra que sim, há consistência.
 
+name_path     | osm_id  |  n  |     tps  |km2    
+------------------|--------|----|-------------|---
+PR/Curitiba       |  297514 |   1 | {ST_Polygon} |    434
+ SC/JaraguaSul     |  296625 |   1 | {ST_Polygon} |    531
+ SP/SaoPaulo       |  298285 |   1 | {ST_Polygon} |   1524
+ SP/MonteiroLobato |  298450 |   1 | {ST_Polygon} |    332
+ PA/Altamira       |  185554 |   1 | {ST_Polygon} | 159525
+ RJ/AngraReis      | 2217370 | 134 | {ST_Polygon} |    814
+ MG/SantaCruzMinas |  315008 |   1 | {ST_Polygon} |      4
+
+
 ```sql
 CREATE SCHEMA IF NOT EXISTS stable; -- OSM BR Stable
 
@@ -121,18 +132,17 @@ FROM munic, LATERAL (
 ) t2
 ;
 
--- verificando ST_dump() nada... 
+-- verificando ST_dump()... 
 WITH munic AS (
   SELECT unnest(
     '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
   ) name_path
 )
-SELECT name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way),
-   (SELECT array_agg(ST_GeometryType(tt.geom)) FROM ST_Dump(t2.way) tt) xx
+SELECT name_path, t2.osm_id, t3.n, t3.tps, round(st_area(t2.way,true)/1000000.0) km2
 FROM munic, LATERAL (
   SELECT -osm_id osm_id, ST_CollectionExtract(way,1) sc, way 
   FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
-) t2
+) t2, LATERAL (SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n FROM ST_Dump(t2.way) tt) t3
 ;
 */
 ```
