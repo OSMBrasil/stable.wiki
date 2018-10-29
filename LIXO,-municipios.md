@@ -26,6 +26,10 @@ FROM(
   FROM mvw_br_city_codes group by 1 having count(*)>2
 ) t; --       395 |   3.46 
 
+-- ...e também cuidado com as lines que duplicam relations, 
+-- option osm2pgsql "multi-geometry" só incide em relations
+-- select count(*) n, osm_id from planet_osm_line group by  2  having count(*)>1;
+
 SELECT count(*) 
 FROM planet_osm_rels  
 WHERE tags->>'IBGE:GEOCODIGO' IN (
@@ -161,8 +165,10 @@ LATERAL (
 ) t3;
 
 
--- verificando ST_dump() line... 
-SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, round(st_length(t2.way,true)/1000.0) km
+-- verificando ST_dump() line... duplica lines
+SELECT munic.name_path, 
+       t2.osm_id, t3.n, t3.tps, 
+       round(sum(st_length(t2.way,true)/1000.0)) km, count(*) n_lines
 FROM stable.city_test_names munic, 
 LATERAL (
   SELECT -osm_id osm_id, way 
@@ -172,7 +178,10 @@ LATERAL (
 LATERAL (
   SELECT array_agg(DISTINCT ST_GeometryType(tt.geom)) tps, COUNT(tt.geom) n 
   FROM ST_Dump(t2.way) tt
-) t3;
+) t3
+GROUP BY 1,2,3,4
+ORDER BY 1,2,3,4
+;
 */
 ```
 ## Inits
