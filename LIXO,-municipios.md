@@ -98,8 +98,22 @@ CREATE or replace FUNCTION stable.getcity_line_geom(
  FROM planet_osm_line
  WHERE osm_id = stable.getcity_rels_id(p_cod_ibge,$2)
 $f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.osm_to_jsonb_remove_prefix(jsonb,text default 'name:') RETURNS text[] AS $f$
+  SELECT COALESCE((
+    SELECT array_agg(t) 
+    FROM jsonb_object_keys($1) t 
+    WHERE position($2 in t)=1
+  ), '{}'::text[])
+$f$ LANGUAGE SQL IMMUTABLE;
+
 /*
-SELECT t2.id, t2.tags - stable.osm_to_jsonb_remove() AS tags
+SELECT t2.id, 
+       t2.tags 
+        - stable.osm_to_jsonb_remove() 
+        - stable.osm_to_jsonb_remove_prefix(t2.tags,'name:')
+        - array['flag','website']
+       AS tags_clean
 FROM unnest(
   '{PR-curitiba,SC-jaragua.sul,SP-monteiro.lobato,MG-Santa.Cruz.Minas,SP-Sao.Paulo,PA-Altamira}'::text[]
 ) t(x), LATERAL (SELECT id, tags FROM planet_osm_rels WHERE id=stable.getcity_rels_id(t.x)) t2;
