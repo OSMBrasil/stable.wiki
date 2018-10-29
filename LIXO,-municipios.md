@@ -37,27 +37,94 @@ WHERE tags->>'IBGE:GEOCODIGO' IN (
 ) GROUP BY 2,3
 ; -- =  5570 | 8 | 7;     1 | NULL | 7.
 
-CREATE or replace FUNCTION stable.getgeom_city(
+-----
+CREATE or replace FUNCTION stable.lexname_to_path( p_lexname text ) RETURNS text AS $f$
+  SELECT string_agg(initcap(t),'') 
+  FROM regexp_split_to_table(p_lexname, E'[\\.\\s]+') t
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.getcity_rels_id(
+  p_cod_ibge text  -- código IBGE do município, wikidata-id, lex-name ou path-name
+  ,p_admin_level text default '8'
+) RETURNS bigint AS $f$
+ SELECT id
+ FROM planet_osm_rels
+ WHERE tags->>'admin_level'=p_admin_level AND CASE
+	  WHEN substr(p_cod_ibge,1,1)='Q' THEN p_cod_ibge=tags->>'wikidata' 
+	  WHEN substr(p_cod_ibge,3,1) IN (':','-',';') THEN (
+	    SELECT "idIBGE"::text FROM mvw_br_city_codes 
+	    WHERE upper(substr(p_cod_ibge,1,2))=state AND substr(lower(p_cod_ibge),4)="lexLabel"
+	  ) = tags->>'IBGE:GEOCODIGO'
+	  WHEN substr(p_cod_ibge,3,1)='/' THEN (
+	    SELECT "idIBGE"::text FROM mvw_br_city_codes 
+	    WHERE upper(substr(p_cod_ibge,1,2))=state AND substr(p_cod_ibge,4)=stable.lexname_to_path("lexLabel")
+	  ) = tags->>'IBGE:GEOCODIGO'
+	  WHEN length(p_cod_ibge)=7 THEN p_cod_ibge=tags->>'IBGE:GEOCODIGO'
+	  ELSE p_cod_ibge::bigint = (tags->>'IBGE:GEOCODIGO')::bigint
+  END
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.getcity_rels_id(
+  p_cod_ibge bigint  -- código IBGE do município
+  ,p_admin_level text default '8'
+) RETURNS bigint AS $wrap$
+   SELECT stable.getcity_rels_id($1::text,$2)
+$wrap$ LANGUAGE SQL IMMUTABLE;
+
+
+/*- - 
+ select stable.getcity_rels_id('4304408');
+ select stable.getcity_rels_id('rS-canEla'); -- case ins.
+ select stable.getcity_rels_id('RS/Canela'); -- case sens.
+ select stable.getcity_rels_id('Q995318');
+ select stable.getcity_rels_id('0004304408');
+ select stable.getcity_rels_id('SP/SaoCarlos');
+*/
+
+CREATE or replace FUNCTION stable.getcity_polygon_geom(
   p_cod_ibge text  -- código IBGE do município. Completo ou parcial.
+  ,p_admin_level text default '8'
 ) RETURNS geometry AS $f$
  SELECT way
  FROM planet_osm_polygon
- WHERE tags->>'admin_level'='8' AND  CASE
-  WHEN substr(p_cod_ibge,1,1)='Q' THEN p_cod_ibge=tags->>'wikidata' 
-  WHEN substr(p_cod_ibge,3,1) IN (':','-',';') THEN (
-    SELECT "idIBGE"::text FROM mvw_br_city_codes 
-    WHERE upper(substr(p_cod_ibge,1,2))=state AND substr(lower(p_cod_ibge),4)="lexLabel"
-  ) = tags->>'IBGE:GEOCODIGO'
-  WHEN length(p_cod_ibge)=7 THEN p_cod_ibge=tags->>'IBGE:GEOCODIGO'
-  ELSE p_cod_ibge::bigint = (tags->>'IBGE:GEOCODIGO')::bigint
-  END
+ WHERE osm_id = stable.getcity_rels_id(p_cod_ibge,$2)
 $f$ LANGUAGE SQL IMMUTABLE;
-/*- - 
- select length( stable.getgeom_city('4304408')::text );
- select length( stable.getgeom_city('RS:canela')::text );
- select length( stable.getgeom_city('Q995318')::text );
- select length( stable.getgeom_city('0004304408')::text );
+
+CREATE or replace FUNCTION stable.getcity_line_geom(
+  p_cod_ibge text  -- código IBGE do município. Completo ou parcial.
+  ,p_admin_level text default '8'
+) RETURNS geometry AS $f$
+ SELECT way
+ FROM planet_osm_line
+ WHERE osm_id = stable.getcity_rels_id(p_cod_ibge,$2)
+$f$ LANGUAGE SQL IMMUTABLE;
+/*
+SELECT t2.id, t2.tags - stable.osm_to_jsonb_remove() AS tags
+FROM unnest(
+  '{PR-curitiba,SC-jaragua.sul,SP-monteiro.lobato,MG-Santa.Cruz.Minas,SP-Sao.Paulo,PA-Altamira}'::text[]
+) t(x), LATERAL (SELECT id, tags FROM planet_osm_rels WHERE id=stable.getcity_rels_id(t.x)) t2;
 */
+```
+## Inits
+```sql
+CREATE SCHEMA IF NOT EXISTS stable;
+
+CREATE or replace FUNCTION stable.osm_to_jsonb_remove() RETURNS text[] AS $f$
+   SELECT array['osm_uid','osm_user','osm_version','osm_changeset','osm_timestamp'];     
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.osm_to_jsonb(text[]) RETURNS JSONb AS $f$
+   SELECT jsonb_object($1) - stable.osm_to_jsonb_remove()
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.osm_to_jsonb(hstore) RETURNS JSONb AS $f$
+   SELECT hstore_to_jsonb_loose($1) - stable.osm_to_jsonb_remove()
+$f$ LANGUAGE SQL IMMUTABLE;
+
+
+alter table planet_osm_line alter column tags type jsonb USING stable.osm_to_jsonb(tags);
+alter table planet_osm_polygon alter column tags type jsonb USING stable.osm_to_jsonb(tags); 
+alter table planet_osm_rels alter column tags type jsonb USING stable.osm_to_jsonb(tags);
 ```
 
 ## Teste da geometria
