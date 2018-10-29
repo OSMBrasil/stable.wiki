@@ -37,17 +37,27 @@ WHERE tags->>'IBGE:GEOCODIGO' IN (
 ) GROUP BY 2,3
 ; -- =  5570 | 8 | 7;     1 | NULL | 7.
 
-
 CREATE or replace FUNCTION stable.getgeom_city(
   p_cod_ibge text  -- código IBGE do município. Completo ou parcial.
 ) RETURNS geometry AS $f$
  SELECT way
  FROM planet_osm_polygon
- WHERE tags->>'admin_level'='8' AND  CASE 
-  WHEN length(p_cod_ibge)=7 THEN p_cod_ibge=tags->>'IBGE:GEOCODIGO' 
+ WHERE tags->>'admin_level'='8' AND  CASE
+  WHEN substr(p_cod_ibge,1,1)='Q' THEN p_cod_ibge=tags->>'wikidata' 
+  WHEN substr(p_cod_ibge,3,1) IN (':','-',';') THEN (
+    SELECT "idIBGE"::text FROM mvw_br_city_codes 
+    WHERE upper(substr(p_cod_ibge,1,2))=state AND substr(lower(p_cod_ibge),4)="lexLabel"
+  ) = tags->>'IBGE:GEOCODIGO'
+  WHEN length(p_cod_ibge)=7 THEN p_cod_ibge=tags->>'IBGE:GEOCODIGO'
   ELSE p_cod_ibge::bigint = (tags->>'IBGE:GEOCODIGO')::bigint
   END
 $f$ LANGUAGE SQL IMMUTABLE;
+/*- - 
+ select length( stable.getgeom_city('4304408')::text );
+ select length( stable.getgeom_city('RS:canela')::text );
+ select length( stable.getgeom_city('Q995318')::text );
+ select length( stable.getgeom_city('0004304408')::text );
+*/
 ```
 
 ## Teste da geometria
