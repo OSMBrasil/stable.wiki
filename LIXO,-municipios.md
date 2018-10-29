@@ -1,15 +1,25 @@
 A tabela primária de identificação de municípios é a http://datasets.ok.org.br/city-codes
 A partir dela simplesmente verificamos se há ou não consistência no OSM. A contagem de 5570 mostra que sim, há consistência.
 
-name_path     | osm_id  |  n  |     tps  |km2    
-------------------|--------|----|-------------|---
-PR/Curitiba       |  297514 |   1 | {ST_Polygon} |    434
- SC/JaraguaSul     |  296625 |   1 | {ST_Polygon} |    531
- SP/SaoPaulo       |  298285 |   1 | {ST_Polygon} |   1524
- SP/MonteiroLobato |  298450 |   1 | {ST_Polygon} |    332
- PA/Altamira       |  185554 |   1 | {ST_Polygon} | 159525
- RJ/AngraReis      | 2217370 | 134 | {ST_Polygon} |    814
- MG/SantaCruzMinas |  315008 |   1 | {ST_Polygon} |      4
+name_path     | osm_id  |  n  |     tps  |km2    |km
+------------------|--------|----|-------------|---|---
+MG/SantaCruzMinas |  315008 |   1 | {ST_Polygon} |      4 |   10
+ PA/Altamira       |  185554 |   1 | {ST_Polygon} | 159525 | 3296
+ PR/Curitiba       |  297514 |   1 | {ST_Polygon} |    434 |  125
+ RJ/AngraReis      | 2217370 | 134 | {ST_Polygon} |    814 |  605
+ SC/JaraguaSul     |  296625 |   1 | {ST_Polygon} |    531 |  177
+ SP/MonteiroLobato |  298450 |   1 | {ST_Polygon} |    332 |   99
+ SP/SaoPaulo       |  298285 |   1 | {ST_Polygon} |   1524 |  328
+
+name_path     | osm_id  | n |       tps       |  km  | n_lines 
+--------------|--------|----|-----------------|------|----
+ MG/SantaCruzMinas |  315008 | 1 | {ST_LineString} |   10 |       1
+ PA/Altamira       |  185554 | 1 | {ST_LineString} | 3296 |      30
+ PR/Curitiba       |  297514 | 1 | {ST_LineString} |  125 |       2
+ RJ/AngraReis      | 2217370 | 1 | {ST_LineString} |  605 |     137
+ SC/JaraguaSul     |  296625 | 1 | {ST_LineString} |  177 |       2
+ SP/MonteiroLobato |  298450 | 1 | {ST_LineString} |   99 |       1
+ SP/SaoPaulo       |  298285 | 1 | {ST_LineString} |  328 |       4
 
 
 ```sql
@@ -151,8 +161,10 @@ FROM stable.city_test_names munic, LATERAL (
   FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
 ) t2
 ;
--- verificando ST_dump() polygon... 
-SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, round(st_area(t2.way,true)/1000000.0) km2
+-- verificando ST_dump() polygons... 
+SELECT munic.name_path, t2.osm_id, t3.n, t3.tps, 
+       round(st_area(t2.way,true)/1000000.0) km2, 
+       round(st_perimeter(t2.way,true)/1000.0) km
 FROM stable.city_test_names munic, 
 LATERAL (
   SELECT -osm_id osm_id, way 
@@ -164,8 +176,7 @@ LATERAL (
   FROM ST_Dump(t2.way) tt
 ) t3;
 
-
--- verificando ST_dump() line... duplica lines
+-- verificando ST_dump() lines...
 SELECT munic.name_path, 
        t2.osm_id, t3.n, t3.tps, 
        round(sum(st_length(t2.way,true)/1000.0)) km, count(*) n_lines
