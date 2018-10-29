@@ -108,15 +108,32 @@ CREATE or replace FUNCTION stable.osm_to_jsonb_remove_prefix(jsonb,text default 
 $f$ LANGUAGE SQL IMMUTABLE;
 
 /*
-SELECT t2.id, 
-       t2.tags 
-        - stable.osm_to_jsonb_remove() 
-        - stable.osm_to_jsonb_remove_prefix(t2.tags,'name:')
-        - array['flag','website']
-       AS tags_clean
-FROM unnest(
-  '{PR-curitiba,SC-jaragua.sul,SP-monteiro.lobato,MG-Santa.Cruz.Minas,SP-Sao.Paulo,PA-Altamira}'::text[]
-) t(x), LATERAL (SELECT id, tags FROM planet_osm_rels WHERE id=stable.getcity_rels_id(t.x)) t2;
+-- verificando ST_CollectionExtract() nada... 
+WITH munic AS (
+  SELECT unnest(
+    '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
+  ) name_path
+)
+SELECT name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way)
+FROM munic, LATERAL (
+  SELECT -osm_id osm_id, ST_CollectionExtract(way,1) sc, way 
+  FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
+) t2
+;
+
+-- verificando ST_dump() nada... 
+WITH munic AS (
+  SELECT unnest(
+    '{PR/Curitiba,SC/JaraguaSul,SP/MonteiroLobato,MG/SantaCruzMinas,SP/SaoPaulo,PA/Altamira,RJ/AngraReis}'::text[]
+  ) name_path
+)
+SELECT name_path, t2.osm_id,name_path, t2.osm_id,st_astext(sc),ST_GeometryType(way),
+   (SELECT array_agg(ST_GeometryType(tt.geom)) FROM ST_Dump(t2.way) tt) xx
+FROM munic, LATERAL (
+  SELECT -osm_id osm_id, ST_CollectionExtract(way,1) sc, way 
+  FROM planet_osm_polygon WHERE -osm_id=stable.getcity_rels_id(munic.name_path)
+) t2
+;
 */
 ```
 ## Inits
