@@ -11,7 +11,7 @@ psql postgres://postgres:myPassword@localhost -c "CREATE DATABASE osm_stable_br;
 git clone https://github.com/OSMBrasil/stable.git
 cd stable
 
-psql postgres://postgres:myPassword@localhost  osm_stable_br  \
+psql postgres://postgres:myPassword@localhost/osm_stable_br  \
      -c "CREATE EXTENSION IF NOT EXISTS hstore; CREATE EXTENSION IF NOT EXISTS postgis;"
 
 osm2pgsql -E 4326 -c -d osm_stable_br -U postgres -W -H localhost --slim --hstore \
