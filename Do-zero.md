@@ -36,5 +36,16 @@ Setting up table: planet_osm_rels
 Reading in file: ...
 Processing: Node(89942k 232.4k/s) Way(8335k 16.15k/s) Relation(1770 68.08/s) ...
 ```
-Depois disso, se correu tudo bem, virá o anúncio "Using 4 helper-processes" o que significa que pode fechar o terminal que ele vai rodar em segundo plano (em *batch*).
+Depois disso, se correu tudo bem, virá o anúncio *"Using 4 helper-processes"* o que significa que pode fechar o terminal que ele vai rodar em segundo plano (em *batch*). Termina com a seguinte mensagem:
+```
+Completed planet_osm_line
+Creating indexes on planet_osm_polygon finished
+All indexes on planet_osm_polygon created in 509s
+Completed planet_osm_polygon
+Stopped table: planet_osm_ways in 562s
+
+Osm2pgsql took 2636s overall
+```
+O tempo 2636s equivale a 44 minutos.
+
 
