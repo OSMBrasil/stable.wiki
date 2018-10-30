@@ -36,5 +36,5 @@ Setting up table: planet_osm_rels
 Reading in file: ...
 Processing: Node(89942k 232.4k/s) Way(8335k 16.15k/s) Relation(1770 68.08/s) ...
 ```
-Depois disso, se correu tudo bem, virá o anúncio ".." o que significa que pode fechar o terminal que ele vai rodar em segundo plano (em *batch*).
+Depois disso, se correu tudo bem, virá o anúncio "Using 4 helper-processes" o que significa que pode fechar o terminal que ele vai rodar em segundo plano (em *batch*).
 
