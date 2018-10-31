@@ -1,6 +1,10 @@
 
 Passo a passo para fazer carga ou manutenção do *stable*.
 
+Manuais de apoio sugeridos:
+* https://www.mankier.com/1/osm2pgsql (2017) and http://www.volkerschatz.com/net/osm/osm2pgsql-usage.html (year?)
+* Outros: [question/13458](https://help.openstreetmap.org/questions/13458/does-planet_osm_roads-of-the-osm2pgsqlschema-contain-all-roads?page=1&focusedAnswerId=13460#13460) (cita [antiga lista de tags do osm2pgsql](https://github.com/openstreetmap/osm2pgsql/blob/8bf4e4a9f6eafb4a4c31b6fb6be831983fefc8ce/output-pgsql.c#L90); etc. (cita [outra parte do osm2pgsql](https://github.com/openstreetmap/osm2pgsql/blob/ed86d635cb0e54252881c766ede90a532e63dca0/output-pgsql.cpp#L125-L128); [issue 230 cita membros](https://github.com/openstreetmap/osm2pgsql/issues/230).
+
 ## Base de dados
 Supondo o uso de `ssh`  num servidor UBUNTU 18 LTS.
 
