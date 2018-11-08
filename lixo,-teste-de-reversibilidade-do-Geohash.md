@@ -11,7 +11,9 @@ geohash_len|  sum_x    |   sum_y   |  avg_diffs   |       avg_diffs_not0
 
 Rodou com n=1833326 para todos. 
 
-Uma forma aproximada de avaliar a demanda de precisão é pela conversão em base32 de todos os dígitos da LatLong: 8+8, um número com 16 dígitos decimais, por exemplo `9876543210123456`, que em base32 é `8OML7KQBS60`,ou seja, tem 11 dígitos. Assim, é de se esperar um Geohash com algo em torno de  10 a 12 dígitos como "de mesma precisão".  De fato, conferindo pelo simples percentual de erros, vemos que só começa a baixar depois dos 10 dígitos de Geohash, e dá um salto de 60% para 15% quando chegamos nos 12 dígitos. Em 13 não muda muito: tem aspecto de uma *curva S com inflexão no 12*. 
+Uma forma aproximada de avaliar a demanda de precisão é pela conversão em base32 de todos os dígitos da LatLong: 8+8, um número com 16 dígitos decimais, por exemplo `9876543210123456`, que em base32 é `8OML7KQBS60`,ou seja, tem 11 dígitos. Se convertermos separadamente Lat e Long, por exemplo `98765432` em base32 é `2U62JO` (6 dígitos), teremos ao todo 12 dígitos base32. 
+
+Assim, é de se esperar um Geohash com algo em torno de  10 a 12 dígitos como "de mesma precisão" que as coordenadas LatLong originais.  De fato, conferindo pelo simples percentual de taxa de erros, vemos que só começa a baixar depois dos 10 dígitos de Geohash, e dá um salto de 60% para 15% quando chegamos nos 12 dígitos. Em 13 não muda muito: tem aspecto de uma *curva S com inflexão no 12*. 
 
 geohash_len|  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0 
 -----------|--------------|--------------|----------|--------
