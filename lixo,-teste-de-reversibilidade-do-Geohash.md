@@ -11,10 +11,35 @@ geohash_len|  sum_x    |   sum_y   |  avg_diffs   |       avg_diffs_not0
 
 Rodou com n=1833326 para todos. 
 
-geohash_len|  sum_x   |  sum_y   |  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0 
------------|----------|----------|--------------|--------------|----------|--------
-10         | 5.011913 | 2.459694 | 0.0000020377 |      1786453 | 97.44%   |   0.0000020912
-11         | 0.746285 | 0.616193 | 0.0000003716 |      1111317 | 60.62%   |   0.0000006130
+Uma forma aproximada de avaliar a demanda de precisão é pela conversão em base32 de todos os dígitos da LatLong: 8+8, um número com 16 dígitos decimais, por exemplo `9876543210123456`, que em base32 é `8OML7KQBS60`,ou seja, tem 11 dígitos. Assim, é de se esperar um Geohash com algo em torno de  10 a 12 dígitos como "de mesma precisão".  De fato, conferindo pelo simples percentual de erros, vemos que só começa a baixar depois dos 10 dígitos de Geohash, e dá um salto de 60% para 15% quando chegamos nos 12 dígitos. Em 13 não muda muito: tem aspecto de uma *curva S com inflexão no 12*. 
+
+geohash_len|  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0 
+-----------|--------------|--------------|----------|--------
+10         | 0.0000020377 |      1786453 | 97.4%   |   0.0000020912
+11         | 0.0000003716 |      1111317 | 60.6%   |   0.0000006130
+12         | 0.0000000756 |       267843 | 14.6% |   0.0000005173
+13         | 0.0000000489 |       174916 | 9.5% |   0.0000005127
+14         | 0.0000000493 |       176324 | 9.6% |   0.0000005128
+ 
+É de se esperar também a interferência de erros de ponto flutuante quando passamos dos 13, pois são diversas conversões acumulando erros no processo. **Fiquemos portanto com os 12 dígitos de Geohash** como equivalentes a coordenadas LatLong de 6 decimais. 
+
+PS: com 14 já teríamos o inverso, um excesso de acúmulos de erro de ponto flutuante, interferindo ao invés de ajudar. 
+
+AMOSTRA: exagerando nos casos de erro,
+
+   orig_x   |     x      |   orig_y   |     y      |  diff_x  |  diff_y  
+------------|------------|------------|------------|----------|----------
+ -41.024779 | -41.024779 | -11.538081 | -11.538081 | 0.000000 | 0.000000
+ -40.595411 | -40.595411 | -11.604709 | -11.604708 | 0.000000 | 0.000001
+ -40.599088 | -40.599088 | -11.557004 | -11.557004 | 0.000000 | 0.000000
+ -39.159981 | -39.159980 | -16.557182 | -16.557182 | 0.000001 | 0.000000
+ -39.223874 | -39.223874 | -16.382529 | -16.382529 | 0.000000 | 0.000000
+ -38.529300 | -38.529300 | -13.007637 | -13.007636 | 0.000000 | 0.000001
+ -41.983470 | -41.983470 | -11.582078 | -11.582078 | 0.000000 | 0.000000
+ -41.965792 | -41.965792 | -11.523515 | -11.523515 | 0.000000 | 0.000000
+ -41.961747 | -41.961746 | -11.513828 | -11.513828 | 0.000001 | 0.000000
+ -41.835954 | -41.835954 | -11.273666 | -11.273666 | 0.000000 | 0.000000
+ -41.648883 | -41.648883 | -11.510430 | -11.510430 | 0.000000 | 0.000000
 
 
 ```sql
@@ -23,13 +48,13 @@ SELECT *, abs(orig_x-x) diff_x, abs(orig_y-y) diff_y
 FROM (
 SELECT orig_x, round(st_x(pt),6) x, orig_y, round(st_y(pt),6) y 
   FROM (
-    SELECT osm_id, st_centroid(ST_GeomFromGeoHash( st_geohash(way,11) )) pt, 
+    SELECT osm_id, st_centroid(ST_GeomFromGeoHash( st_geohash(way,14) )) pt, 
            round(st_x(way),6) orig_x, round(st_y(way),6) orig_y
     FROM planet_osm_point -- where osm_id=5916601782
  ) t1
 ) t2;
 
--- amostra:
+-- amostra, se vw_point_geohash_diffs for materialized view
 SELECT * FROM vw_point_geohash_diffs 
 tablesample BERNOULLI(1);
 
