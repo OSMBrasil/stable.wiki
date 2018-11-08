@@ -22,7 +22,7 @@ geohash_len|  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0
 12         | 0.0000000756 |       267843 | 14.6% |   0.0000005173
 13         | 0.0000000489 |       174916 | 9.5% |   0.0000005127
 14         | 0.0000000493 |       176324 | 9.6% |   0.0000005128
- 
+
 É de se esperar também a interferência de erros de ponto flutuante quando passamos dos 13, pois são diversas conversões acumulando erros no processo. **Fiquemos portanto com os 12 dígitos de Geohash** como equivalentes a coordenadas LatLong de 6 decimais. 
 
 PS: com 14 já teríamos o inverso, um excesso de acúmulos de erro de ponto flutuante, interferindo ao invés de ajudar. 
@@ -47,11 +47,14 @@ A título de verificação, se mudamos a precisão de LatLong para 5 decimais,
 
 geohash_len|  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0 
 -----------|--------------|--------------|----------|--------
-9 | 0.0000107338 |      1733044 | 94.5301% |   0.0000113549
+9 | 0.0000107338 |      1733044 | 94.53% |   0.0000113549
 10 | 0.0000020370 |       679864 | 37.08% |   0.0000054930
-11  | 0.0000003749 |       134963 | 7.3616% |   0.0000050926
+11  | 0.0000003749 |       134963 | 7.36% |   0.0000050926
+12 | 0.0000000836 |        30480 | 1.66% |   0.0000050300
+13 | 0.0000000563 |        20502 | 1.12% |   0.0000050332
+14  | 0.0000000570 |        20792 | 1.13% |   0.0000050293
 
-O que mostra que a análise é consistente, e a comparação com simples conversão para base32 continua sendo válida. Com este grau de precisão na LatLong parece não haver mais interferência dos erros de ponto flutuante.
+O que mostra que a análise é consistente, e a comparação com simples conversão para base32 (~10 dígitos na coordenada monolítica)  continua sendo válida. Com este grau de precisão na LatLong parece não haver mais interferência dos erros de ponto flutuante: há uma a convergência mais consistente percentual para zero. O ponto flutuante passa a interferir no Geohash de 14 dígitos (13 portanto seria o mais preciso), que pode ser tomado como limite de usabilidade do Geohash na precisão default do PostGIS.
 
 ```sql
 CREATE or replace VIEW vw_point_geohash_diffs AS
