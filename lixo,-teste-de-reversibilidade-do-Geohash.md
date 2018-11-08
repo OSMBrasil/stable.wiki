@@ -43,6 +43,15 @@ AMOSTRA: exagerando nos casos de erro,
  -41.835954 | -41.835954 | -11.273666 | -11.273666 | 0.000000 | 0.000000
  -41.648883 | -41.648883 | -11.510430 | -11.510430 | 0.000000 | 0.000000
 
+A título de verificação, se mudamos a precisão de LatLong para 5 decimais, 
+
+geohash_len|  avg_diffs   | n_diffs_not0 |   perc   | avg_diffs_not0 
+-----------|--------------|--------------|----------|--------
+9 | 0.0000107338 |      1733044 | 94.5301% |   0.0000113549
+10 | 0.0000020370 |       679864 | 37.08% |   0.0000054930
+11  | 0.0000003749 |       134963 | 7.3616% |   0.0000050926
+
+O que mostra que a análise é consistente, e a comparação com simples conversão para base32 continua sendo válida. Com este grau de precisão na LatLong parece não haver mais interferência dos erros de ponto flutuante.
 
 ```sql
 CREATE or replace VIEW vw_point_geohash_diffs AS
