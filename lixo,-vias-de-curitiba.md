@@ -154,13 +154,13 @@ COPY (
        array[round(min(dist),4), round(avg(dist),4), round(max(dist),4)] dists, array_agg(osm_id) osm_ids 
  FROM vw_curitiba_vias_candidatas1 group by 1,2
 ) TO '/tmp/curitiba_vias_candidatas.csv'  CSV HEADER;
+
+
+COPY (
+  select * from vw_curitiba_vias_lexlabel_equiparadas
+) to '/tmp/curitiba_vias_equiparadas.csv' CSV HEADER;
+--  314
 ```
-
-
-
-
-
-
 
 Com essa estratégia resta eleger duas palavras menos frequentes em ordem alfabetica para determinar semelhança
 por proximidade:  listar distâncias para firmar buffer.
