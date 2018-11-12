@@ -5,9 +5,11 @@
 
 ALTER TABLE curitiba_lotes201807 ADD COLUMN street_lexlabel text;
 UPDATE curitiba_lotes201807 SET street_lexlabel=stable.name2lex(street);
-
+drop VIEW vw_curitiba_vias;
 CREATE VIEW vw_curitiba_vias AS
-  SELECT osm_id, osm_id2, 'road' as tp, tags->>'name' as name, way
+  SELECT osm_id, osm_id2, 'road' as tp, 
+         tags->>'name' as name, stable.name2lex(tags->>'name') lexlabel,
+         way
   FROM  planet_osm_roads 
   WHERE osm_id IN (
     select osm_id from  stable.city_test_inside 
@@ -21,15 +23,16 @@ CREATE VIEW vw_curitiba_vias AS
 -- FROM vw_curitiba_vias group by 1 order by 1
 
 CREATE VIEW vw_curitiba_vias_lexlabel_equiparadas AS
- SELECT vianome_osm, vianome_lote, c.street_lexlabel
+ SELECT vianome_osm, vianome_lote, c.street_lexlabel, array_agg_cat(v.osm_ids) osm_ids
  FROM (
-  SELECT  DISTINCT name as vianome_osm, stable.name2lex(name) as lexlabel 
-  FROM vw_curitiba_vias
+  SELECT  name as vianome_osm, stable.name2lex(name) as lexlabel, count(*), array_agg(osm_id) as osm_ids 
+  FROM vw_curitiba_vias GROUP BY 1,2
  ) v INNER JOIN (
    SELECT  DISTINCT street as vianome_lote, street_lexlabel 
    FROM curitiba_lotes201807
  ) c
  ON v.lexlabel=c.street_lexlabel  -- destacar ~40 equiparações com AND vianome_osm!=vianome_lote
+ GROUP BY 1,2,3
 ; -- ~300 vias
 
 CREATE VIEW vw_curitiba_lotes201807_vizinhos AS
@@ -40,6 +43,7 @@ CREATE VIEW vw_curitiba_lotes201807_vizinhos AS
 ```
 
 -----
+Auxiliares reusadas, a simplificar:
 
 ```sql
 -----------
@@ -113,18 +117,50 @@ $f$ LANGUAGE SQL IMMUTABLE;
 Algoritmo para vincular via com lotes de nome semelhante.
 
 ```sql
-SELECT * FROM (
-  SELECT street_lexlabel, substr(st_geohash(geom),1,6) as geohash6, 
-         count(*) n, 
-         array_agg(st_buffer(geom,0.0001)) geoms -- to be a union, merging/dissolving limits
-         -- ,round(avg(sqrt(st_area(geom,true)))) as lado_medio
-  FROM curitiba_lotes201807
-  where street_lexlabel>'' 
-  group by 2,1 order by 2,1
-) t
-WHERE length(geohash6)=6
+CREATE MATERIALIZED VIEW vw_curitiba_lotes201807_merged1 AS
+  SELECT * --, lado_medio_m::float/lado_medio_deg metric_factor 
+  FROM (
+    SELECT street_lexlabel, substr(st_geohash(geom),1,6) as geohash6, 
+           count(*) n
+           ,st_union(array_agg(st_buffer(geom,0.00001))) merged_geom -- dissolving limits
+    FROM curitiba_lotes201807
+    where street_lexlabel>'' 
+    group by 2,1 order by 2,1
+  ) t
+  WHERE length(geohash6)=6 and n>3
+; --  11574
+CREATE MATERIALIZED VIEW vw_curitiba_vias_candidatas1 AS
+  SELECT v.osm_id, ST_Distance(v.way,m.merged_geom) as dist, -- avg=0.013 graus
+         v.lexlabel, m.street_lexlabel
+    FROM vw_curitiba_vias v INNER JOIN vw_curitiba_lotes201807_merged1 m
+      ON  ST_DWithin(m.merged_geom,v.way,0.06)   -- distância em graus: 0.1 a 0.0001, centro em 0.013
+          AND levenshtein(v.lexlabel, m.street_lexlabel) < 5  -- nomes similares: 2 a 10
+    WHERE v.osm_id NOT IN (
+        select distinct unnest(osm_ids) osm_id  from vw_curitiba_vias_lexlabel_equiparadas
+    )
+; -- ~500 conforme parametros
+
+-- avaliando
+SELECT lexlabel, street_lexlabel , 
+       count(*) n, 
+       array[round(min(dist),4), round(avg(dist),4), round(max(dist),4)] dists 
+FROM vw_curitiba_vias_candidatas1 group by 1,2
+having count(*)>1
 ;
+-- relatorio
+COPY (
+ SELECT lexlabel, street_lexlabel , 
+       count(*) n, 
+       array[round(min(dist),4), round(avg(dist),4), round(max(dist),4)] dists, array_agg(osm_id) osm_ids 
+ FROM vw_curitiba_vias_candidatas1 group by 1,2
+) TO '/tmp/curitiba_vias_candidatas.csv'  CSV HEADER;
 ```
 
-Com essa estartégia resta eleger duas palavras menos frequentes em ordem alfabetica para determinar semelhança
+
+
+
+
+
+
+Com essa estratégia resta eleger duas palavras menos frequentes em ordem alfabetica para determinar semelhança
 por proximidade:  listar distâncias para firmar buffer.
