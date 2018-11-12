@@ -135,6 +135,7 @@ CREATE MATERIALIZED VIEW vw_curitiba_vias_candidatas1 AS
     FROM vw_curitiba_vias v INNER JOIN vw_curitiba_lotes201807_merged1 m
       ON  ST_DWithin(m.merged_geom,v.way,0.06)   -- distância em graus: 0.1 a 0.0001, centro em 0.013
           AND levenshtein(v.lexlabel, m.street_lexlabel) < 5  -- nomes similares: 2 a 10
+           -- perc= levenshtein(v.lexlabel, m.street_lexlabel)::float / greatest(length(v.lexlabel), length(m.street_lexlabel)) < 0.05
     WHERE v.osm_id NOT IN (
         select distinct unnest(osm_ids) osm_id  from vw_curitiba_vias_lexlabel_equiparadas
     )
@@ -160,6 +161,10 @@ COPY (
   select * from vw_curitiba_vias_lexlabel_equiparadas
 ) to '/tmp/curitiba_vias_equiparadas.csv' CSV HEADER;
 --  314
+
+-- usar st_buffer(via,0.002 a 0.008) nas vias que cruzam lotes de vw_curitiba_vias_lexlabel_equiparadas
+
+
 ```
 
 Com essa estratégia resta eleger duas palavras menos frequentes em ordem alfabetica para determinar semelhança
