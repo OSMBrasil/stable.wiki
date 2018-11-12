@@ -3,6 +3,9 @@
 ```sql
 ---- Curitiba from planet_osm:
 
+ALTER TABLE curitiba_lotes201807 ADD COLUMN street_lexlabel text;
+UPDATE curitiba_lotes201807 SET street_lexlabel=stable.name2lex(street);
+
 CREATE VIEW vw_curitiba_vias AS
   SELECT osm_id, osm_id2, 'road' as tp, tags->>'name' as name, way
   FROM  planet_osm_roads 
@@ -18,16 +21,21 @@ CREATE VIEW vw_curitiba_vias AS
 -- FROM vw_curitiba_vias group by 1 order by 1
 
 CREATE VIEW vw_curitiba_vias_lexlabel_equiparadas AS
- SELECT vianome_osm, vianome_lote, v.lexlabel
+ SELECT vianome_osm, vianome_lote, c.street_lexlabel
  FROM (
   SELECT  DISTINCT name as vianome_osm, stable.name2lex(name) as lexlabel 
   FROM vw_curitiba_vias
  ) v INNER JOIN (
-   SELECT  DISTINCT street as vianome_lote, stable.name2lex(street) as lexlabel 
+   SELECT  DISTINCT street as vianome_lote, street_lexlabel 
    FROM curitiba_lotes201807
  ) c
- ON v.lexlabel=c.lexlabel  -- destacar ~40 equiparações com AND vianome_osm!=vianome_lote
+ ON v.lexlabel=c.street_lexlabel  -- destacar ~40 equiparações com AND vianome_osm!=vianome_lote
 ; -- ~300 vias
+
+CREATE VIEW vw_curitiba_lotes201807_vizinhos AS
+   SELECT street_lexlabel, st_geohash(geom) as geohash
+   FROM curitiba_lotes201807
+;
 
 ```
 
@@ -99,3 +107,24 @@ CREATE or replace FUNCTION stable.name2lex(
 		) t(urn)
 $f$ LANGUAGE SQL IMMUTABLE;
 ```
+
+### Notas
+
+Algoritmo para vincular via com lotes de nome semelhante.
+
+```sql
+SELECT * FROM (
+  SELECT street_lexlabel, substr(st_geohash(geom),1,6) as geohash6, 
+         count(*) n, 
+         array_agg(st_buffer(geom,0.0001)) geoms -- to be a union, merging/dissolving limits
+         -- ,round(avg(sqrt(st_area(geom,true)))) as lado_medio
+  FROM curitiba_lotes201807
+  where street_lexlabel>'' 
+  group by 2,1 order by 2,1
+) t
+WHERE length(geohash6)=6
+;
+```
+
+Com essa estartégia resta eleger duas palavras menos frequentes em ordem alfabetica para determinar semelhança
+por proximidade:  listar distâncias para firmar buffer.
