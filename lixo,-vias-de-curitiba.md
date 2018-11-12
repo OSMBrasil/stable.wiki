@@ -18,8 +18,17 @@ CREATE VIEW vw_curitiba_vias AS
 -- FROM vw_curitiba_vias group by 1 order by 1
 
 
-SELECT  distinct name as via_osm FROM vw_curitiba_vias;
-SELECT  distinct street as via_lotes FROM curitiba_lotes201807;
+SELECT via_osm, via_lotes
+FROM (
+ SELECT  DISTINCT name as via_osm, stable.name2lex(name) as lexlabel 
+ FROM vw_curitiba_vias
+) v INNER JOIN (
+  SELECT  DISTINCT street as via_lotes, stable.name2lex(street) as lexlabel 
+  FROM curitiba_lotes201807
+) c
+ON v.lexlabel=c.lexlabel
+;
+
 ```
 
 -----
