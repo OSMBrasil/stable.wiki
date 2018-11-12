@@ -17,17 +17,17 @@ CREATE VIEW vw_curitiba_vias AS
 -- SELECT name, array_agg(DISTINCT osm_id order by osm_id) osm_ids 
 -- FROM vw_curitiba_vias group by 1 order by 1
 
-
-SELECT via_osm, via_lotes
-FROM (
- SELECT  DISTINCT name as via_osm, stable.name2lex(name) as lexlabel 
- FROM vw_curitiba_vias
-) v INNER JOIN (
-  SELECT  DISTINCT street as via_lotes, stable.name2lex(street) as lexlabel 
-  FROM curitiba_lotes201807
-) c
-ON v.lexlabel=c.lexlabel
-;
+CREATE VIEW vw_curitiba_vias_lexlabel_equiparadas AS
+ SELECT vianome_osm, vianome_lote, v.lexlabel
+ FROM (
+  SELECT  DISTINCT name as vianome_osm, stable.name2lex(name) as lexlabel 
+  FROM vw_curitiba_vias
+ ) v INNER JOIN (
+   SELECT  DISTINCT street as vianome_lote, stable.name2lex(street) as lexlabel 
+   FROM curitiba_lotes201807
+ ) c
+ ON v.lexlabel=c.lexlabel  -- destacar ~40 equiparações com AND vianome_osm!=vianome_lote
+; -- ~300 vias
 
 ```
 
@@ -73,18 +73,22 @@ CREATE FUNCTION stable.normalizeterm2(
 $f$ LANGUAGE SQL IMMUTABLE;
 
 
-CREATE FUNCTION stable.name2lex(
+CREATE or replace FUNCTION stable.name2lex(
 	-- usar unaccent(x) e [^\w], antes convertendo D'Xx para Xx  e preservando data-iso com _x_
   p_name text
   ,p_normalize boolean DEFAULT true
   ,p_cut boolean DEFAULT true
-	,p_flag boolean DEFAULT false -- unaccent flag
+	,p_flag boolean DEFAULT true -- unaccent flag
 ) RETURNS text AS $f$
 	 SELECT CASE WHEN p_flag THEN urn ELSE urn END
 	 FROM (
 	   SELECT trim(replace(
 		   regexp_replace(
-					 CASE WHEN p_normalize THEN stable.normalizeterm2($1,p_cut) ELSE $1 END,
+			     CASE 
+			      WHEN p_normalize AND p_flag THEN stable.normalizeterm2(unaccent($1),p_cut) 
+			      WHEN p_normalize THEN stable.normalizeterm2($1,p_cut) 
+			      ELSE $1 
+			     END,
 			     E' d[aeo] | d[oa]s | com | para |^d[aeo] | / .+| [aeo]s | [aeo] |[\-\' ]',
 			     '.',
 			     'g'
@@ -94,5 +98,4 @@ CREATE FUNCTION stable.name2lex(
 		    ),'.')
 		) t(urn)
 $f$ LANGUAGE SQL IMMUTABLE;
-
 ```
