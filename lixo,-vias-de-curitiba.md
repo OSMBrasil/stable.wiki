@@ -13,8 +13,77 @@ CREATE VIEW vw_curitiba_vias AS
   ORDER BY 1,3,2,4
 ;
 
--- nomes de via:
-SELECT name, array_agg(DISTINCT osm_id order by osm_id) osm_ids 
-FROM vw_curitiba_vias group by 1 order by 1
-;
+-- nomes de via no OSM:
+-- SELECT name, array_agg(DISTINCT osm_id order by osm_id) osm_ids 
+-- FROM vw_curitiba_vias group by 1 order by 1
+
+
+SELECT  distinct name as via_osm FROM vw_curitiba_vias;
+SELECT  distinct street as via_lotes FROM curitiba_lotes201807;
+```
+
+-----
+
+```sql
+-----------
+
+CREATE FUNCTION stable.normalizeterm(
+	--
+	-- Converts string into standard sequence of lower-case words.
+  -- Para uso nas URNs, NAO USAR para normalização de texto em geral TXT.
+	--
+	text,       		-- 1. input string (many words separed by spaces or punctuation)
+	text DEFAULT ' ', 	-- 2. output separator
+	int DEFAULT 0,	-- 3. max lenght of the result (system limit). 0=full.
+	p_sep2 text DEFAULT ' , ' -- 4. output separator between terms
+) RETURNS text AS $f$
+  SELECT  substring(
+	LOWER(TRIM( regexp_replace(  -- for review: regex(regex()) for ` , , ` remove
+		trim(regexp_replace($1,E'[\\n\\r \\+/,;:\\(\\)\\{\\}\\[\\]="\\s ]*[\\+/,;:\\(\\)\\{\\}\\[\\]="]+[\\+/,;:\\(\\)\\{\\}\\[\\]="\\s ]*|[\\s ]+[–\\-][\\s ]+',
+				   p_sep2, 'g'),' ,'),   -- s*ps*|s-s
+		E'[\\s ;\\|"]+[\\.\'][\\s ;\\|"]+|[\\s ;\\|"]+',    -- s.s|s
+		$2,
+		'g'
+	), $2 )),
+  1,
+	CASE WHEN $3<=0 OR $3 IS NULL THEN char_length($1) ELSE $3 END
+  );
+$f$ LANGUAGE SQL IMMUTABLE;
+
+
+CREATE FUNCTION stable.normalizeterm2(
+	text,
+	boolean DEFAULT true  -- cut
+) RETURNS text AS $f$
+   SELECT (  stable.normalizeterm(
+          CASE WHEN $2 THEN substring($1 from '^[^\(\)\/;]+' ) ELSE $1 END,
+	  ' ',
+	  255,
+          ' / '
+   ));
+$f$ LANGUAGE SQL IMMUTABLE;
+
+
+CREATE FUNCTION stable.name2lex(
+	-- usar unaccent(x) e [^\w], antes convertendo D'Xx para Xx  e preservando data-iso com _x_
+  p_name text
+  ,p_normalize boolean DEFAULT true
+  ,p_cut boolean DEFAULT true
+	,p_flag boolean DEFAULT false -- unaccent flag
+) RETURNS text AS $f$
+	 SELECT CASE WHEN p_flag THEN urn ELSE urn END
+	 FROM (
+	   SELECT trim(replace(
+		   regexp_replace(
+					 CASE WHEN p_normalize THEN stable.normalizeterm2($1,p_cut) ELSE $1 END,
+			     E' d[aeo] | d[oa]s | com | para |^d[aeo] | / .+| [aeo]s | [aeo] |[\-\' ]',
+			     '.',
+			     'g'
+			   ),
+			   '..',
+		     '.'
+		    ),'.')
+		) t(urn)
+$f$ LANGUAGE SQL IMMUTABLE;
+
 ```
