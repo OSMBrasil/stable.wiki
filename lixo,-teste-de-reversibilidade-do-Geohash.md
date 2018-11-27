@@ -6,7 +6,7 @@ Ver também:
 
 -----
 
-Se, por questões de legibilidade e organização dos dados, adotarmos o Geohash como coordenada de ponto nas listagens CSV de *nodes*, importante saber qual o tamanho mínimo do Geohash para que seja reversível.
+Se, por questões de legibilidade e organização dos dados, **adotarmos o Geohash nas listagens CSV de pontos, ao invés de coordenadas usuais**, importante saber qual o tamanho mínimo do Geohash para que seja reversível.
 
 A precisão adotada na preservação digital GeoJSON foi 6 casas demais de latitude e longitude.
 
