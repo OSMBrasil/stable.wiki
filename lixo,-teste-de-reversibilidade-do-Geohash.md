@@ -1,3 +1,11 @@
+Ver também:
+
+* (demonstra que o limite para 64bits são Geohashes de 13 dígitos apelidado de *geoint*) https://github.com/hkwi/python-geohash/wiki/GeohashReference  
+* Curiosidades: coberturas  https://github.com/ashwin711/proximityhash e funções https://godoc.org/github.com/mmcloughlin/geohash
+* Perguntas abertas: [geohash-length-to-be-reversible-to-latlong-using-postgis](https://gis.stackexchange.com/questions/302051/geohash-length-to-be-reversible-to-latlong-using-postgis)
+
+-----
+
 Se, por questões de legibilidade e organização dos dados, adotarmos o Geohash como coordenada de ponto nas listagens CSV de *nodes*, importante saber qual o tamanho mínimo do Geohash para que seja reversível.
 
 A precisão adotada na preservação digital GeoJSON foi 6 casas demais de latitude e longitude.
