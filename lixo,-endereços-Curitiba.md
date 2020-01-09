@@ -63,6 +63,18 @@ UNION
           WHERE planet_osm_polygon.osm_id = '-297514'::integer) t
   WHERE n.way && t.geom AND st_contains(t.geom, n.way) AND n.tags?'addr:street' AND n.tags?'addr:housenumber';
 
+create VIEW stable.vw2_ptof_pr_curitiba AS
+ SELECT geohash,
+    osm_id,
+    tags -> 'addr:street'::text AS logradouro,
+    tags -> 'addr:housenumber'::text AS numero,
+    regexp_replace(tags -> 'addr:postcode', '^(\d+)(\d\d\d)$', '\1-\2') AS cep,
+    area_m2,
+    geom
+   FROM stable.vw1_ptof_pr_curitiba
+  WHERE tags ? 'addr:postcode' AND (origin = 'OSMn' OR area_m2 < 10000)
+;
+
 create view stable.vw3_ptof_pr_curitiba as
  SELECT vw2_ptof_pr_curitiba.geohash,
     vw2_ptof_pr_curitiba.logradouro,
