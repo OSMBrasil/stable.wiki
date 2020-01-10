@@ -87,4 +87,14 @@ create view stable.vw3_ptof_pr_curitiba as
          HAVING count(*) > 1 AND array_length(array_distinct_sort(array_agg(vw2_ptof_pr_curitiba_1.numero)), 1) = 1))
   ORDER BY vw2_ptof_pr_curitiba.geohash
 ;
+
+---------------
+-- AGRO
+select geohash, 
+       nom_tipo_seglogr || ' '||nom_seglogr AS logradouro, 
+       num_endereco AS numero, 
+       substr(cep::text,1,5)|| '-'|| substr(cep::text,6)  AS cep, 
+       'IBGEagro17' AS fonte  
+from  vw_ibge_agro2017_curitiba ;
+
 ```
