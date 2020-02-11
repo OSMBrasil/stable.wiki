@@ -44,3 +44,19 @@ SELECT count(*) FROM vw_planet_osm_polygon_count_city; --  mudou de 5570 para 55
 SELECT *  FROM vw_planet_osm_polygon_count_city WHERE n>1; --  0 rows
 ```
 A mudança se refere ao balanço final de exclusões/inclusões oficiais de municípios no Brasil (? conferir!).
+
+## Polígono as-is e simplificado GeoJSON do município
+
+O mais importante, por fim, é publicar o polígono do município no _git_ conforme [formato mais recomendado](https://macwright.org/2015/03/23/geojson-second-bite.html). Já temos a tabela e o osm_id, portanto basta exportar o resultado de [ST_AsGeoJSON()](https://postgis.net/docs/ST_AsGeoJSON.html) do polígono.
+
+```sql
+ SELECT ST_AsGeoJSON(way,7) as municipio_326286_geojson
+ FROM planet_osm_polygon 
+ WHERE osm_id=-326286;
+```
+
+O limite no número de casas decimais se justifica por [seu significado](https://gis.stackexchange.com/a/8674/7505), ou seja, não precisamos mais que um metro de precisam nos limites de município, já que nem os limites dados por hidrografia ou por definição oficial (IBGE) chega a ter essa precisão. Pode-se testar a sensibilidade da geometria por:
+```sql
+ SELECT ST_AsGeoJSON(way,7)=ST_AsGeoJSON(way,9) AS compare FROM planet_osm_polygon WHERE osm_id=-326286;
+```
+... Seria esperado que com algoritmo de simplificação o mesmo teste de sensibilidade pudesse ser feito.... Mas funções como ST_SimplifyPreserveTopology() não  permitem. Aguardar dicas em https://gis.stackexchange.com/q/350299/7505
