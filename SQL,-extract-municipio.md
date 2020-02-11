@@ -1,4 +1,4 @@
-## Exemplo de RR-BoaVista
+## Exemplo de RR-BoaVista no stable 2018 JSON
 Pelo [datasets.ok.org.br/city-codes](http://datasets.ok.org.br/city-codes) temos confirmação de que o código IBGE é 1400100 e a entrada Wikidata é [Q181056](http://wikidata.org/entity/Q181056#P402), onde fica destacado que o [OSM-relation-ID é 326286](https://www.openstreetmap.org/relation/326286). Ainda assim, convém no SQL conferir se não existem outros polígonos de _boundary:administrative_ com mesmo código IBGE. Se fossemos recuperar direto pelo OSM-relation-ID da Wikidata, convém lembrar que é negativo na representação `osm_id`. Outro problema é que queremos o "polígono puro", mas a relation inclui o ponto do _admin_centre_ (falta conferir se (conforme [[Do zero]]) o `osm2pgsql` separou as duas coisas (geometria pura de ST_Polygon).
 
 ```sql
@@ -7,4 +7,40 @@ Pelo [datasets.ok.org.br/city-codes](http://datasets.ok.org.br/city-codes) temos
  WHERE tags->>'boundary'='administrative' and tags->>'IBGE:GEOCODIGO'='1400100';
 ```
 
-A listagem confirma apenas um item e com o perfil esperado.
+A listagem confirma apenas um item e com o perfil nas tags e na identificação (`osm_id = -326286`) conforme esperado.
+
+Bom lembrar também que no Brasil todos os seus ~5,5 mil municípios são _admin_level:8_. Assim um jeito simples de conferir se estão todos lá e sem duplicação é:
+
+```sql
+CREATE VIEW vw_planet_osm_polygon_count_city  AS
+ SELECT tags->>'IBGE:GEOCODIGO' as ibge_code, ST_GeometryType(way) as geom_type, count(*) n
+ FROM planet_osm_polygon 
+ WHERE tags->>'boundary'='administrative' AND tags->>'admin_level'='8' AND tags?'IBGE:GEOCODIGO'
+ GROUP BY 1,2
+ ORDER BY 1,2
+;
+SELECT count(*) FROM vw_planet_osm_polygon_count_city; --  5570
+SELECT *  FROM vw_planet_osm_polygon_count_city WHERE n>1; --  0 rows
+```
+Ok está consistemte.
+
+## Exemplo de RR-BoaVista no stable 2020 hstore
+Para o caso de não se ter adotado a conversão (recomendada) de HStore para JSONb, e aproveitando dados de 2020 para comparar com 2018.
+
+```sql
+ SELECT osm_id, ST_GeometryType(way) as geom_type, tags 
+ FROM planet_osm_polygon 
+ WHERE tags->'boundary'='administrative' and tags->'IBGE:GEOCODIGO'='1400100';
+-- ok confirmado osm_id -326286
+
+CREATE VIEW vw_planet_osm_polygon_count_city  AS
+ SELECT tags->'IBGE:GEOCODIGO' as ibge_code, ST_GeometryType(way) as geom_type, count(*) n
+ FROM planet_osm_polygon 
+ WHERE tags->'boundary'='administrative' AND tags->'admin_level'='8' AND tags?'IBGE:GEOCODIGO'
+ GROUP BY 1,2
+ ORDER BY 1,2
+;
+SELECT count(*) FROM vw_planet_osm_polygon_count_city; --  mudou de 5570 para 5568
+SELECT *  FROM vw_planet_osm_polygon_count_city WHERE n>1; --  0 rows
+```
+A mudança se refere ao balanço final de exclusões/inclusões oficiais de municípios no Brasil (? conferir!).
