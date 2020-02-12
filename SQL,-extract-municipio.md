@@ -61,4 +61,4 @@ O limite no número de casas decimais se justifica por [seu significado](https:/
 ```sql
  SELECT ST_AsGeoJSON(way,7)=ST_AsGeoJSON(way,9) AS compare FROM planet_osm_polygon WHERE osm_id=-326286;
 ```
-... Seria esperado que com algoritmo de simplificação o mesmo teste de sensibilidade pudesse ser feito.... Mas funções como ST_SimplifyPreserveTopology() não  permitem. Aguardar dicas em https://gis.stackexchange.com/q/350299/7505
+Por fim, a simplificação dos pontos preservando a geometria original confere também estabilidade adicional. O melhor algoritmo para isso é [ST_SimplifyPreserveTopology(way,tol)](https://postgis.net/docs/ST_SimplifyPreserveTopology.html). A verificação de sensibilidade ao parâmetro *tol*, entretanto, deve ser realizada com [ST_Equals(g_original,g_simplificada)](https://postgis.net/docs/ST_Equals.html), não com `=`, conforme [esta aqui](https://gis.stackexchange.com/q/350299/7505).
