@@ -9,6 +9,21 @@ Pelo [datasets.ok.org.br/city-codes](http://datasets.ok.org.br/city-codes) temos
  WHERE tags->>'boundary'='administrative' and tags->>'IBGE:GEOCODIGO'='1400100';
 ```
 
+**Verificando a sensibilidade** em todas as geometrias de municípios do Brasil, nos parâmetros *$digs* e *$tol*:
+```sql
+ SELECT  ST_AsGeoJSON(way,$digs)=ST_AsGeoJSON(way,9) as geojs_cmp, 
+         ST_Equals( way, ST_SimplifyPreserveTopology(way,$tol) ) as simp_cmp, 
+         count(*) n
+ FROM planet_osm_polygon 
+ WHERE tags->'boundary'='administrative' AND tags->'admin_level'='8' AND tags?'IBGE:GEOCODIGO'
+ GROUP BY 1,2
+ ORDER BY 1,2
+```
+* Zero ocorrências para ambos: `$digs=7` e `$tol=0`
+* Limite, onde começam a haver ocorrências: `$digs=6` (mais de 90%) e `$tol=0.00000000001` (menos de 50%).
+
+
+
 A listagem confirma apenas um item e com o perfil nas tags e na identificação (`osm_id = -326286`) conforme esperado.
 
 Bom lembrar também que no Brasil todos os seus ~5,5 mil municípios são _admin_level:8_. Assim um jeito simples de conferir se estão todos lá e sem duplicação é:
