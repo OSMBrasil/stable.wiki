@@ -61,4 +61,10 @@ O limite no número de casas decimais se justifica por [seu significado](https:/
 ```sql
  SELECT ST_AsGeoJSON(way,7)=ST_AsGeoJSON(way,9) AS compare FROM planet_osm_polygon WHERE osm_id=-326286;
 ```
-Por fim, a simplificação dos pontos preservando a geometria original confere também estabilidade adicional. O melhor algoritmo para isso é [ST_SimplifyPreserveTopology(way,tol)](https://postgis.net/docs/ST_SimplifyPreserveTopology.html). A verificação de sensibilidade ao parâmetro *tol*, entretanto, deve ser realizada com [ST_Equals(g_original,g_simplificada)](https://postgis.net/docs/ST_Equals.html), não com `=`, conforme [esta aqui](https://gis.stackexchange.com/q/350299/7505).
+Por fim, a simplificação dos pontos preservando a geometria original confere também estabilidade adicional. O melhor algoritmo para isso é [ST_SimplifyPreserveTopology(way,tol)](https://postgis.net/docs/ST_SimplifyPreserveTopology.html). A verificação de sensibilidade ao parâmetro *tol*, entretanto, deve ser realizada com [ST_Equals(g_original,g_simplificada)](https://postgis.net/docs/ST_Equals.html), não com `=`, conforme [esta aqui](https://gis.stackexchange.com/q/350299/7505)... Portanto devemos exportar como **geometria stable**:
+
+```sql
+ SELECT ST_AsGeoJSON( ST_SimplifyPreserveTopology(way,0), 7 ) geom 
+ FROM planet_osm_polygon WHERE osm_id=-326286;
+```
+
