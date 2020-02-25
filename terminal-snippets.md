@@ -1,4 +1,4 @@
-Dicas para relembrar comandos que dão certo.
+Dicas para relembrar comandos que dão certo, [bash snippets](https://en.wikipedia.org/wiki/Snippet_(programming))
 
 ```sh
 grep FUNCTION prepare0*.sql | grep -v COMMENT
