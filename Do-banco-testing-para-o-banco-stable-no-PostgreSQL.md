@@ -29,7 +29,14 @@ RO | Alto Alegre dos Parecis          | 1100379 | RO/AltoAlegreParecis
 
 ```sh
 # cria todas as pastas desejadas e dentro do padrão esperado.
-psql "postgres://localhost/osm_stable_br" -c "select 'mkdir -p '||stable.std_name2unix(name,uf) path from  brcodes_city" | tail -n +3  > gera_paths2.sh
+psql "postgres://localhost/osm_stable_br" -c "select 'mv /tmp/pg_io/'|| path||'  /opt/gits/OSM/stable/'|| path FROM (SELECT 'data/'||stable.std_name2unix(name,uf) ||'/municipio.geojson' path from  brcodes_city) t" | tail -n +3  > gera_paths3.sh
+
+psql "postgres://localhost/osm_stable_br" -c "select stable.save_city_polygons()" &
+sudo sh gera_paths3.sh
+cd /opt/gits/OSM/stable
+git add .
+git commit -m "Atualizando poligonos de municipios"
+git push
 ```
 
 -----
