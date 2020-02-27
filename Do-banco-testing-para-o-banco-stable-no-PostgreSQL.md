@@ -29,7 +29,7 @@ RO | Alto Alegre dos Parecis          | 1100379 | RO/AltoAlegreParecis
 
 ```sh
 # cria todas as pastas desejadas e dentro do padrão esperado.
-psql "postgres://postgres:ff#12345eg@localhost/osm_stable_br" -c "select 'mkdir -p '||stable.std_name2unix(name,uf) path from  brcodes_city" | tail -n +3  > gera_paths2.sh
+psql "postgres://localhost/osm_stable_br" -c "select 'mkdir -p '||stable.std_name2unix(name,uf) path from  brcodes_city" | tail -n +3  > gera_paths2.sh
 ```
 
 -----
