@@ -9,7 +9,27 @@ CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 
 ----
 
-LIXO
+## LIXO
+
+
+## Convenção
+
+
+No [padrão LexML do Brasil](https://projeto.lexml.gov.br/documentacao/Parte-2-LexML-URN.pdf), em uso desde 2008, nomes de jurisdição são representados sem acento, hifens e apóstrofes ou preposições. Nomes como Machadinho D'Oeste (RO) e  Pingo-d'Água (MG) ficam normalizados para "br;ro;machadinho.oeste" e "br;mg;pingo.agua" respectivamente. Na convenção OSM-Stable esses nomes são mapeados de forma reversível para CamelCase e siglas em maiúsculas, em path Unix: "BR/RO/MachadinhoOeste" e "BR/MG/PingoAgua". A função responsável por esta conversão de nomes próprios é a stable.std_name2unix(). Exemplos: 
+
+uf |               name               | ibge_id |             path
+---|----------------------------------|---------|-------------------------------
+AM | Boca do Acre                     | 1300706 | AM/BocaAcre
+AC | Brasiléia                        | 1200104 | AC/Brasileia
+RO | Alta Floresta D'Oeste            | 1100015 | RO/AltaFlorestaOeste
+RO | Colorado do Oeste                | 1100064 | RO/ColoradoOeste
+RO | Espigão D'Oeste                  | 1100098 | RO/EspigaoOeste
+RO | Guajará-Mirim                    | 1100106 | RO/GuajaraMirim
+RO | Ji-Paraná                        | 1100122 | RO/JiParana
+RO | Alto Alegre dos Parecis          | 1100379 | RO/AltoAlegreParecis
+
+
+-----
 
 ```sql
 -- ver função stable.audit_ibgecodes()
