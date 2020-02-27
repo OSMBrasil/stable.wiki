@@ -120,5 +120,28 @@ CREATE or replace FUNCTION stable.save_city_test_names(
    SELECT * FROM planet_osm_rels r WHERE  r.id=t1.id
   ) t2;
 $f$;
+-------=====-----------
 
+CREATE or replace FUNCTION stable.save_city_polygons(
+  p_root text DEFAULT '/tmp/pg_io/data/'
+) RETURNS TABLE(city_name text, osm_id bigint, filename text)
+    LANGUAGE sql IMMUTABLE
+    AS $f$
+  SELECT t1.pathname2, t1.id,
+   file_put_contents(p_root||t1.pathname2 ||'/municipio.geojson', jsonb_pretty((
+    SELECT
+       ST_AsGeoJSONb( (SELECT ST_SimplifyPreserveTopology(way,0) FROM planet_osm_polygon WHERE osm_id=-r1.id), 6, 1, 'R'||r1.id::text,
+         (jsonb_strip_nulls(stable.rel_properties(r1.id)
+         || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
+         ) -'flag' -'name:' #-'{"members","n_md5"}' #-'{"members","w_md5"}' #-'{"members","n_size"}' #-'{"members","w_size"}' 
+      )
+    FROM  planet_osm_rels r1 where r1.id=t1.id
+   )) ) -- /selct /pretty /file
+  FROM (
+     SELECT *, stable.getcity_rels_id(ibge_id) id, stable.std_name2unix(name,uf)  pathname2
+     FROM  brcodes_city  WHERE ibge_id!=53
+  ) t1, LATERAL (
+     SELECT * FROM planet_osm_rels r WHERE  r.id=t1.id
+  ) t2;
+$f$;
 ```
