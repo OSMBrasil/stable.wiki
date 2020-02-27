@@ -6,3 +6,68 @@ Como os webservices apontam para um nome fixo, talvez não tenha problema em faz
 DROP DATABASE osm_br_stable;
 CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 ```
+
+----
+
+LIXO
+
+```sql
+SELECT t1.name_path, t1.id,
+ file_put_contents('/tmp/final-'||t1.id||'.json', (
+  SELECT
+    trim(jsonb_pretty((
+       jsonb_strip_nulls(stable.rel_properties(r1.id)
+       || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
+    ) -'flag' -'name:' #-'{"members","n_md5"}' #-'{"members","w_md5"}' #-'{"members","n_size"}' #-'{"members","w_size"}' )::text)
+    --trim((
+    --   jsonb_strip_nulls(stable.rel_properties(r1.id)
+    --   || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
+    --)::text)
+  FROM  planet_osm_rels r1 where r1.id=t1.id
+ ) ) -- /selct /file
+FROM (
+ SELECT *, stable.getcity_rels_id(name_path) id  from stable.city_test_names
+) t1, LATERAL (
+ SELECT * FROM planet_osm_rels r WHERE  r.id=t1.id
+) t2;
+
+CREATE or replace FUNCTION stable.rel_properties(
+  p_osm_id bigint
+) RETURNS JSONb AS $f$
+  SELECT tags || jsonb_build_object('members',members)
+  -- bug  || COALESCE(stable.rel_dup_properties(id,'r',members_md5_int,members),'{}'::jsonb)
+  FROM planet_osm_rels
+  WHERE id = abs(p_osm_id)
+$f$ LANGUAGE SQL IMMUTABLE;
+
+
+/**
+ * Enhances ST_AsGeoJSON() PostGIS function.
+ * Use ST_AsGeoJSONb( geom, 6, 1, osm_id::text, stable.element_properties(osm_id) - 'name:' ).
+ */
+CREATE or replace FUNCTION ST_AsGeoJSONb( -- ST_AsGeoJSON_complete
+  -- st_asgeojsonb(geometry, integer, integer, bigint, jsonb
+  p_geom geometry,
+  p_decimals int default 6,
+  p_options int default 1,  -- 1=better (implicit WGS84) tham 5 (explicit)
+  p_id text default null,
+  p_properties jsonb default null,
+  p_name text default null,
+  p_title text default null,
+  p_id_as_int boolean default false
+) RETURNS JSONb AS $f$
+  -- Do ST_AsGeoJSON() adding id, crs, properties, name and title
+  SELECT ST_AsGeoJSON(p_geom,p_decimals,p_options)::jsonb
+         || CASE
+            WHEN p_properties IS NULL OR jsonb_typeof(p_properties)!='object' THEN '{}'::jsonb
+            ELSE jsonb_build_object('properties',p_properties)
+            END
+         || CASE
+            WHEN p_id IS NULL THEN '{}'::jsonb
+            WHEN p_id_as_int THEN jsonb_build_object('id',p_id::bigint)
+            ELSE jsonb_build_object('id',p_id)
+            END
+         || CASE WHEN p_name IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('name',p_name) END
+         || CASE WHEN p_title IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('title',p_title) END
+$f$ LANGUAGE SQL IMMUTABLE;
+```
