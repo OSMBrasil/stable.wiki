@@ -12,17 +12,20 @@ CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 LIXO
 
 ```sql
+-- ver função stable.audit_ibgecodes()
+
 SELECT t1.name_path, t1.id,
  file_put_contents('/tmp/final-'||t1.id||'.json', (
-  SELECT
-    trim(jsonb_pretty((
+  SELECT 
+    trim(jsonb_pretty(ST_AsGeoJSONb(
+     
+    ( ( -- properties
        jsonb_strip_nulls(stable.rel_properties(r1.id)
        || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
-    ) -'flag' -'name:' #-'{"members","n_md5"}' #-'{"members","w_md5"}' #-'{"members","n_size"}' #-'{"members","w_size"}' )::text)
-    --trim((
-    --   jsonb_strip_nulls(stable.rel_properties(r1.id)
-    --   || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
-    --)::text)
+      ) -'flag' -'name:' #-'{"members","n_md5"}' #-'{"members","w_md5"}' #-'{"members","n_size"}' #-'{"members","w_size"}' 
+    )
+
+::text)
   FROM  planet_osm_rels r1 where r1.id=t1.id
  ) ) -- /selct /file
 FROM (
@@ -70,4 +73,29 @@ CREATE or replace FUNCTION ST_AsGeoJSONb( -- ST_AsGeoJSON_complete
          || CASE WHEN p_name IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('name',p_name) END
          || CASE WHEN p_title IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('title',p_title) END
 $f$ LANGUAGE SQL IMMUTABLE;
+
+---
+
+CREATE or replace FUNCTION stable.save_city_test_names(
+  p_root text DEFAULT '/tmp/'
+) RETURNS TABLE(city_name text, osm_id bigint, filename text)
+    LANGUAGE sql IMMUTABLE
+    AS $f$
+  SELECT t1.name_path, t1.id,
+   file_put_contents(p_root||replace(t1.name_path,'/','-')||'.json', jsonb_pretty((
+    SELECT
+       ST_AsGeoJSONb( (SELECT ST_SimplifyPreserveTopology(way,0) FROM planet_osm_polygon WHERE osm_id=-r1.id), 6, 1, 'R'||r1.id::text,
+         (jsonb_strip_nulls(stable.rel_properties(r1.id)
+         || COALESCE(stable.rel_dup_properties(r1.id,'r',r1.members_md5_int,r1.members),'{}'::jsonb) )
+         ) -'flag' -'name:' #-'{"members","n_md5"}' #-'{"members","w_md5"}' #-'{"members","n_size"}' #-'{"members","w_size"}' 
+      )
+    FROM  planet_osm_rels r1 where r1.id=t1.id
+   )) ) -- /selct /pretty /file
+  FROM (
+   SELECT *, stable.getcity_rels_id(name_path) id  from stable.city_test_names
+  ) t1, LATERAL (
+   SELECT * FROM planet_osm_rels r WHERE  r.id=t1.id
+  ) t2;
+$f$;
+
 ```
