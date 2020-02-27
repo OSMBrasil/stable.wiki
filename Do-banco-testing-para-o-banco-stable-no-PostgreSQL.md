@@ -34,6 +34,7 @@ psql "postgres://localhost/osm_stable_br" -c "select 'mv /tmp/pg_io/'|| path||' 
 psql "postgres://localhost/osm_stable_br" -c "select stable.save_city_polygons()" &
 sudo sh gera_paths3.sh
 cd /opt/gits/OSM/stable
+git config core.fileMode false
 git add .
 git commit -m "Atualizando poligonos de municipios"
 git push
