@@ -12,16 +12,48 @@ CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 ## LIXO
 
 ```sql
-drop VIEW vw_osm_city_polygon_summary ;
+CREATE or replace FUNCTION copy_csv(
+  p_filename text,
+  p_query text,
+  p_useheader boolean = true,
+  p_root text = '/tmp/' ) RETURNS text AS $f$
+ BEGIN
+  EXECUTE format(
+    'COPY (%s) TO %L CSV %s'
+    ,CASE WHEN position(' ' in p_query)=0 THEN ('SELECT * FROM '||p_query) ELSE p_query END
+    ,p_root||p_filename
+    ,CASE WHEN p_useheader THEN 'HEADER' ELSE '' END
+  );
+  RETURN p_filename;
+ END;
+$f$ LANGUAGE plpgsql STRICT;
+COMMENT ON FUNCTION copy_csv
+ IS 'Easy transform query or view-name to COPY-to-CSV, with optional header';
+
+CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS 
+  SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
+  FROM vw_osm_city_polygon c INNER JOIN planet_osm_roads p 
+    ON c.way && p.way AND ST_ContainsProperly(c.way,p.way)
+; --demora!
+CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS 
+  SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
+  FROM vw_osm_city_polygon c INNER JOIN planet_osm_point p 
+    ON ST_ContainsProperly(c.way,p.way)
+;
+
 CREATE VIEW vw_osm_city_polygon_summary AS
   SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf,
           round(st_area(way,true)/10000.0)/100 as kx_area_km2 
   FROM vw_osm_city_polygon
 ;
-select copy_csv(
- 'sumario',
- E'select osm_rel_id,ibge_id,wikidata_id,name from vw_osm_city_polygon_summary where uf=\'TO\''
-);
+-- check sudo chown -R :postgres /opt/gits
+select uf,  copy_csv(
+    'kx_sumario.csv',
+	E'select osm_rel_id,ibge_id,wikidata_id,name from vw_osm_city_polygon_summary where uf=\''|| uf || E'\'', 
+	true,
+	'/opt/gits/OSM/stable/data/'|| uf ||'/'
+  )
+from vw_brcodes_state;
 ```
 
 ## Convenção
