@@ -30,30 +30,38 @@ $f$ LANGUAGE plpgsql STRICT;
 COMMENT ON FUNCTION copy_csv
  IS 'Easy transform query or view-name to COPY-to-CSV, with optional header';
 
+
 CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS 
   SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
   FROM vw_osm_city_polygon c INNER JOIN planet_osm_roads p 
     ON c.way && p.way AND ST_ContainsProperly(c.way,p.way)
-; --demora!
+; -- 30 min
 CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS 
   SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
   FROM vw_osm_city_polygon c INNER JOIN planet_osm_point p 
     ON ST_ContainsProperly(c.way,p.way)
-;
+; -- horas
+CREATE MATERIALIZED VIEW mvw_osm_city_polygon_summary AS
+  SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf
+          ,round(st_area(way,true)/10000.0)/100 as kx_area_km2
+		  ,(SELECT COUNT(*) FROM mvw_osm_city_roads_inside  WHERE city_osm_id=v.osm_id) AS roads_inside
+		  ,(SELECT COUNT(*) FROM mvw_osm_city_points_inside WHERE city_osm_id=v.osm_id) AS points_inside
+  FROM vw_osm_city_polygon v
+; -- minutos
 
-CREATE VIEW vw_osm_city_polygon_summary AS
-  SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf,
-          round(st_area(way,true)/10000.0)/100 as kx_area_km2 
-  FROM vw_osm_city_polygon
-;
 -- check sudo chown -R :postgres /opt/gits
-select uf,  copy_csv(
+SELECT uf,  copy_csv(
     'kx_sumario.csv',
-	E'select osm_rel_id,ibge_id,wikidata_id,name from vw_osm_city_polygon_summary where uf=\''|| uf || E'\'', 
-	true,
-	'/opt/gits/OSM/stable/data/'|| uf ||'/'
+    format('select * from mvw_osm_city_polygon_summary where uf=%L',uf), 
+    true,
+    '/opt/gits/OSM/stable/data/'|| uf ||'/'
   )
-from vw_brcodes_state;
+FROM vw_brcodes_state;
+
+--- Checks
+-- federal e estadual = mvw_osm_notcity_roads_inside = uf ou BR.  Decidir se DF=GO/Brasilia ou não. 
+SELECT COUNT(*) FROM planet_osm_roads WHERE osm_id NOT IN (SELECT road_osm_id FROM mvw_osm_city_roads_inside);
+
 ```
 
 ## Convenção
