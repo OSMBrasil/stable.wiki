@@ -11,6 +11,18 @@ CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 
 ## LIXO
 
+```sql
+drop VIEW vw_osm_city_polygon_summary ;
+CREATE VIEW vw_osm_city_polygon_summary AS
+  SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf,
+          round(st_area(way,true)/10000.0)/100 as kx_area_km2 
+  FROM vw_osm_city_polygon
+;
+select copy_csv(
+ 'sumario',
+ E'select osm_rel_id,ibge_id,wikidata_id,name from vw_osm_city_polygon_summary where uf=\'TO\''
+);
+```
 
 ## Convenção
 
