@@ -106,6 +106,16 @@ point_osm_id | n |       cities
 416765466 | 2 | {-2709162,-334457}
 ...| ... | ...
 
+100 tags mais utilizadas no Brasil (ou 10 mais usadas no estado)
+```sql
+tag_name IN ('highway', 'oneway', 'name', 'surface', 'ref', 'lanes', 'maxspeed', 'boundary', 
+ 'bridge', 'layer', 'railway', 'operator', 'lit', 'wikidata', 'gauge', 
+ 'electrified', 'foot', 'junction', 'alt_name', 'horse', 'usage', 'bicycle', 
+ 'destination', 'sidewalk', 'border_type', 'place', 'service', 'old_ref', 'shoulder', 
+ 'shoulder', 'smoothness', 'short_name', 'old_name', 'official_name' 
+ 'owner', 'access', 'loc_name', 'maxheight', 'toll') 
+SELECT tag, COUNT(*) n FROM (SELECT jsonb_object_keys(tags) FROM planet_osm_roads) t(x) ORDER BY 2 desc, 1;
+```
 ## Convenção
 
 No [padrão LexML do Brasil](https://projeto.lexml.gov.br/documentacao/Parte-2-LexML-URN.pdf), em uso desde 2008, nomes de jurisdição são representados sem acento, hifens e apóstrofes ou preposições. Nomes como Machadinho D'Oeste (RO) e  Pingo-d'Água (MG) ficam normalizados para "br;ro;machadinho.oeste" e "br;mg;pingo.agua" respectivamente. Na convenção OSM-Stable esses nomes são mapeados de forma reversível para CamelCase e siglas em maiúsculas, em path Unix: "BR/RO/MachadinhoOeste" e "BR/MG/PingoAgua". A função responsável por esta conversão de nomes próprios é a stable.std_name2unix(). Exemplos: 
