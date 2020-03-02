@@ -39,7 +39,7 @@ CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS
     ON c.way && p.way AND ST_ContainsProperly(c.way,p.way)
 ; -- 30 min
 CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS 
-  SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
+  SELECT c.osm_id AS city_osm_id, p.osm_id point_osm_id
   FROM vw_osm_city_polygon c INNER JOIN planet_osm_point p 
     ON ST_ContainsProperly(c.way,p.way)
 ; -- horas
@@ -62,8 +62,6 @@ FROM vw_brcodes_state;
 
 --- Checks -----
 -- federal e estadual = mvw_osm_notcity_roads_inside = uf ou BR.  Decidir se DF=GO/Brasilia ou não. 
-SELECT COUNT(*) FROM planet_osm_roads WHERE osm_id NOT IN (SELECT road_osm_id FROM mvw_osm_city_roads_inside);
-
 SELECT count(*) as n_tot, 
        count(distinct m.road_osm_id::text ||city_osm_id::text) as n_inside,
        count(distinct m.road_osm_id) as n_inside_distinct,
@@ -72,6 +70,9 @@ FROM planet_osm_roads p LEFT JOIN mvw_osm_city_roads_inside m ON m.road_osm_id=p
 ;
 SELECT road_osm_id, COUNT(*) n, array_distinct_sort(array_agg(city_osm_id)) as cities 
 FROM mvw_osm_city_roads_inside GROUP BY 1 HAVING count(*)>1 ORDER BY 2 desc,1;
+
+SELECT point_osm_id, COUNT(*) n, array_distinct_sort(array_agg(city_osm_id)) as cities 
+FROM mvw_osm_city_points_inside GROUP BY 1 HAVING count(*)>1 ORDER BY 2 desc,1;
 ```
 Resultado estranho do check de duplicados:
 
@@ -93,6 +94,17 @@ road_osm_id | n  |          cities
 28897410 |  2 | {-298463,-298442}
 ...|...|...
 
+Valor de id negativo é *relation* e positivo é *way*. Pontos, supostamente de fronteira:
+
+point_osm_id | n |       cities
+--------------|---|---------------------
+317503284 | 2 | {-298463,-298442}
+317642239 | 2 | {-298463,-298442}
+368179764 | 2 | {-298463,-298442}
+415522653 | 2 | {-2709162,-334457}
+416644922 | 2 | {-1832492,-1831586}
+416765466 | 2 | {-2709162,-334457}
+...| ... | ...
 
 ## Convenção
 
