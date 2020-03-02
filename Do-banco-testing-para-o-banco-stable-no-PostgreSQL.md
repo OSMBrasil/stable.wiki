@@ -45,26 +45,54 @@ CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS
 ; -- horas
 CREATE MATERIALIZED VIEW mvw_osm_city_polygon_summary AS
   SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf
-          ,round(st_area(way,true)/10000.0)/100 as kx_area_km2
-		  ,(SELECT COUNT(*) FROM mvw_osm_city_roads_inside  WHERE city_osm_id=v.osm_id) AS roads_inside
-		  ,(SELECT COUNT(*) FROM mvw_osm_city_points_inside WHERE city_osm_id=v.osm_id) AS points_inside
+         ,round(st_area(way,true)/10000.0)/100 as area_km2
+         ,(SELECT COUNT(*) FROM mvw_osm_city_roads_inside  WHERE city_osm_id=v.osm_id) AS roads_inside
+         ,(SELECT COUNT(*) FROM mvw_osm_city_points_inside WHERE city_osm_id=v.osm_id) AS points_inside
   FROM vw_osm_city_polygon v
 ; -- minutos
 
 -- check sudo chown -R :postgres /opt/gits
 SELECT uf,  copy_csv(
-    'kx_sumario.csv',
+    'kx_sumario.csv', -- kx pois informação redundante
     format('select * from mvw_osm_city_polygon_summary where uf=%L',uf), 
     true,
     '/opt/gits/OSM/stable/data/'|| uf ||'/'
   )
 FROM vw_brcodes_state;
 
---- Checks
+--- Checks -----
 -- federal e estadual = mvw_osm_notcity_roads_inside = uf ou BR.  Decidir se DF=GO/Brasilia ou não. 
 SELECT COUNT(*) FROM planet_osm_roads WHERE osm_id NOT IN (SELECT road_osm_id FROM mvw_osm_city_roads_inside);
 
+SELECT count(*) as n_tot, 
+       count(distinct m.road_osm_id::text ||city_osm_id::text) as n_inside,
+       count(distinct m.road_osm_id) as n_inside_distinct,
+       count(*) FILTER(where m.road_osm_id is null) n_outside
+FROM planet_osm_roads p LEFT JOIN mvw_osm_city_roads_inside m ON m.road_osm_id=p.osm_id
+;
+SELECT road_osm_id, COUNT(*) n, array_distinct_sort(array_agg(city_osm_id)) as cities 
+FROM mvw_osm_city_roads_inside GROUP BY 1 HAVING count(*)>1 ORDER BY 2 desc,1;
 ```
+Resultado estranho do check de duplicados:
+
+road_osm_id | n  |          cities
+-------------|----|---------------------------
+-5320131 | 19 | {-242738,-242531,-242397}
+-6278289 |  7 | {-185554}
+-6278288 |  7 | {-185554}
+-4817687 |  7 | {-314973}
+-7483614 |  6 | {-332493}
+-6275043 |  5 | {-185668}
+-6251404 |  5 | {-332477}
+-5135366 |  5 | {-326286}
+...|...|...
+-1757114 |  2 | {-301091}
+-368819 |  2 | {-368786}
+28885785 |  2 | {-298463,-298442}
+28897407 |  2 | {-298463,-298442}
+28897410 |  2 | {-298463,-298442}
+...|...|...
+
 
 ## Convenção
 
