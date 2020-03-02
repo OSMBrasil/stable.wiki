@@ -10,7 +10,10 @@ CREATE DATABASE osm_br_stable WITH TEMPLATE osm_br_testing;
 ----
 
 ## LIXO
-
+Mais convenções:
+* prefixo "mvw" para MATERIALIZED VIEW em public e local
+* prefixo "kx" para arquivos CSV, tabelas ou campos calculados. Analogo de MATERIALIZED porém gerado manualmente.
+* contexto estadual e federal para vias.
 ```sql
 CREATE or replace FUNCTION copy_csv(
   p_filename text,
@@ -29,7 +32,6 @@ CREATE or replace FUNCTION copy_csv(
 $f$ LANGUAGE plpgsql STRICT;
 COMMENT ON FUNCTION copy_csv
  IS 'Easy transform query or view-name to COPY-to-CSV, with optional header';
-
 
 CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS 
   SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
