@@ -1,6 +1,6 @@
 
 ## Consultas e resultados
-A seguir testes com análise pendente.  Alguns resultados podem ser verificados por simples inspeção no site do OMS. Para visualizar objetos do OSM a partir do respectivo ID OSM usar, conforme o tipo de ID:
+A seguir testes com análise pendente. A análise foi feita sobre dados do [OSM de 2018](https://github.com/OSMBrasil/stable/blob/master/brazil-latest.osm.md#2018-10-02).  Alguns resultados podem ser verificados por simples inspeção no site do OMS. Para visualizar objetos do OSM a partir do respectivo ID OSM usar, conforme o tipo de ID:
 
 * _Nodes_: `http://osm.org/node/{osm_id}`
 * _Ways_: `http://osm.org/way/{osm_id}`
