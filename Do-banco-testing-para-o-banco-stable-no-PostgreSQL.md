@@ -37,6 +37,7 @@ CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS
   SELECT c.osm_id AS city_osm_id, p.osm_id road_osm_id
   FROM vw_osm_city_polygon c INNER JOIN planet_osm_roads p 
     ON c.way && p.way AND ST_ContainsProperly(c.way,p.way)
+  WHERE not(p.tags?'boundary')
 ; -- 30 min
 CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS 
   SELECT c.osm_id AS city_osm_id, p.osm_id point_osm_id
@@ -61,17 +62,23 @@ SELECT uf,  copy_csv(
 FROM vw_brcodes_state;
 
 --- Checks -----
+
+-- select tags from planet_osm_roads where not(tags?'boundary')
+
+-- ver tambem https://github.com/OSMBrasil/stable/wiki/Teste123
 -- federal e estadual = mvw_osm_notcity_roads_inside = uf ou BR.  Decidir se DF=GO/Brasilia ou não. 
 SELECT count(*) as n_tot, 
        count(distinct m.road_osm_id::text ||city_osm_id::text) as n_inside,
        count(distinct m.road_osm_id) as n_inside_distinct,
        count(*) FILTER(where m.road_osm_id is null) n_outside
 FROM planet_osm_roads p LEFT JOIN mvw_osm_city_roads_inside m ON m.road_osm_id=p.osm_id
-;
-SELECT road_osm_id, COUNT(*) n, array_distinct_sort(array_agg(city_osm_id)) as cities 
+; -- confere abrangencia de uso da tabela roads... mas precisa descontar tags?'boundary'.
+-- talvez ideal até deletar previamente já que não faz sentido.
+
+SELECT road_osm_id, COUNT(*) n, array_agg(DISTINCT city_osm_id) as cities 
 FROM mvw_osm_city_roads_inside GROUP BY 1 HAVING count(*)>1 ORDER BY 2 desc,1;
 
-SELECT point_osm_id, COUNT(*) n, array_distinct_sort(array_agg(city_osm_id)) as cities 
+SELECT point_osm_id, COUNT(*) n, array_agg(DISTINCT city_osm_id) as cities 
 FROM mvw_osm_city_points_inside GROUP BY 1 HAVING count(*)>1 ORDER BY 2 desc,1;
 ```
 Resultado estranho do check de duplicados:
