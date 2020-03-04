@@ -30,35 +30,32 @@ point_osm_id |   city_osm_id's
 [5546501476](http://osm.org/node/5546501476) | {-[2709162](http://osm.org/relation/2709162),-[334457](http://osm.org/relation/334457)}
 
 ### teste02 - road inside dup
-Verificar pelos IDs de roads (_relation_ é negativo e _way_ é positivo) porque estão aparecendo em mais de uma cidade, já que o algoritmo deveria ter selecionado apenas itens interiores. A Hipotese é que sejam duplicações do osm2pgsql... Mas lembrar que os dados abaixo são de 2018, talvez fossem todos bugs agora já resolvidos.
+Verificar pelos IDs de roads (_relation_ é negativo e _way_ é positivo) porque estão aparecendo em mais de uma cidade, já que o algoritmo deveria ter selecionado apenas itens interiores. Novamente podem ser linhas de fronteira, ou sobreposição dos polígonos de município.
 
 ```sql
 select road_osm_id, array_agg(DISTINCT city_osm_id) as cities, count(*) dups
 from mvw_osm_city_roads_inside group by 1 having count(*)>1;
 ```
-road_osm_id |    city_osm_id's | dups      
-------------|------------------|-----
--[8517729](http://osm.org/relation/8517729) | {-[2220787](http://osm.org/relation/2220787)}               |    2
--8515404 | {-242476}                 |    2
-...|...|...
--6252166 | {-332475}                 |    3
--6252165 | {-332475}                 |    4
--6251405 | {-332477}                 |    2
--6251404 | {-332477}                 |    5
--6251403 | {-332477}                 |    2
-...  |...|...
--5326987 | {-334022}                 |    2
--5320131 | {-242738,-242531,-242397} |   19
--5317634 | {-334022}                 |    2
--5317618 | {-334022}                 |    3
-...  |...|...
--368819 | {-368786}                 |    2
--334457 | {-2709162}                |    2
-28885785 | {-298463,-298442}         |    2
-...  |...  | ...
-[616195633](http://osm.org/way/616195633) | {-[2709162](http://osm.org/relation/2709162),-[334457](http://osm.org/relation/334457)}        |    2
-619555085 | {-298463,-298442}         |    2
-619555086 | {-298463,-298442}         |    2
 
+road_osm_id |  cities       | dups 
+------------|---------------|-----
+28885785 | {-298463,-298442}  |    2
+28897407 | {-298463,-298442}  |    2
+28897410 | {-298463,-298442}  |    2
+28897418 | {-298463,-298442}  |    2
+28897436 | {-298463,-298442}  |    2
+28897442 | {-298463,-298442}  |    2
+28897454 | {-298463,-298442}  |    2
+30881085 | {-185651}          |    2
+..|...|...
+616195632 | {-2709162,-334457} |    2
+616195633 | {-2709162,-334457} |    2
+619555085 | {-298463,-298442}  |    2
+619555086 | {-298463,-298442}  |    2
 
+(total 197)
+
+### teste03 - municipio intersects
+
+Verifica existência de interseção e tamanho da área da sobreposição... A interseção precisa ter área não-nula, ou seja, desprezando polígonos que "se tocam" apenas nas bordas.
 
