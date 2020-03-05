@@ -15,6 +15,17 @@ Mais convenções:
 * prefixo "kx" para arquivos CSV, tabelas ou campos calculados. Analogo de MATERIALIZED porém gerado manualmente.
 * contexto estadual e federal para vias.
 ```sql
+CREATE or replace FUNCTION stable.geohash_pre(p_geom geometry, p_len int default 3) RETURNS text AS $f$
+   -- prefixo de geohash até p_len letras (entrequadrantes no nordeste pode ficar com 'a')
+   SELECT  CASE WHEN x='' THEN 'a' ELSE 'x' END
+   FROM (SELECT substr(ST_Geohash(p_geom),1,p_len)) t(x)
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE or replace FUNCTION stable.road_prename(p_name text) RETURNS text AS $f$
+   -- para usar com tags->'ref', fornece o pre-nome, cortando demais subpartes.
+   SELECT replace( substring(p_name from '^[^;,/\-]+\-?[^;,/\-]+') , ' ', '')
+$f$ LANGUAGE SQL IMMUTABLE;
+
 CREATE or replace FUNCTION copy_csv(
   p_filename text,
   p_query text,
@@ -39,10 +50,11 @@ CREATE MATERIALIZED VIEW mvw_osm_city_roads_inside AS
     ON c.way && p.way AND ST_ContainsProperly(c.way,p.way)
   WHERE not(p.tags?'boundary')
 ; -- 30 min
-CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS 
+CREATE MATERIALIZED VIEW mvw_osm_city_points_inside AS
   SELECT c.osm_id AS city_osm_id, p.osm_id point_osm_id
-  FROM vw_osm_city_polygon c INNER JOIN planet_osm_point p 
+  FROM vw_osm_city_polygon c INNER JOIN planet_osm_point p
     ON ST_ContainsProperly(c.way,p.way)
+  WHERE p.tags?'wikidata' OR (p.tags?'addr:street' AND p.tags?'addr:housenumber')
 ; -- horas
 CREATE MATERIALIZED VIEW mvw_osm_city_polygon_summary AS
   SELECT  -osm_id AS osm_rel_id,  ibge_id, 'Q'||wikidata_id AS wikidata_id, name, uf
@@ -52,6 +64,19 @@ CREATE MATERIALIZED VIEW mvw_osm_city_polygon_summary AS
   FROM vw_osm_city_polygon v
 ; -- minutos
 
+----
+CREATE VIEW stable.vw01_osm_roads_outside AS
+  SELECT p.*
+  FROM stable.mvw_osm_roads_outside m INNER JOIN planet_osm_roads p
+   ON  m.road_osm_id=p.osm_id
+;
+
+CREATE VIEW stable.vw01_osm_roads_city_inside AS
+  SELECT  m.city_osm_id, p.* 
+  FROM mvw_osm_city_roads_inside m INNER JOIN planet_osm_roads p
+   ON  m.road_osm_id=p.osm_id
+;
+-------
 -- check sudo chown -R :postgres /opt/gits
 SELECT uf,  copy_csv(
     'kx_sumario.csv', -- kx pois informação redundante
