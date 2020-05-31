@@ -1,5 +1,7 @@
 As consultas abaixo permitem avaliar e normalizar nomes de via e códigos de estradas municipais.
 
+Ver https://github.com/ppKrauss/sql-term/tree/master/src/sql_mode1
+
 ```sql
 create schema working ;
 
@@ -112,17 +114,33 @@ CREATE FOREIGN TABLE tstore.ingest_ns_viaNamePrefix (
 );
 ----------
 
+INSERT INTO tstore.source (name,jinfo) VALUES 
+  ('OSM_stable2018-10-02','{"original_file":"brazil-latest.osm.pbf","SHA256d":"477b9c42709f3fd7f5e44dcb38752c1d4f4ef132b2cf39fa1015a742934b42db"}'),
+  ('a4f_via_nameprefix2020-05-30','{"original_file":"ns_viaNamePrefix.csv"}')
+; -- ... estranho, usando potencias de dois, deu  2 | osm_stable2018-10-02; 4 | a4f_via_nameprefix2020-05-30
 
+-- Inserindo prefixos:
+SELECT tstore.upsert(term,nsid,NULL,is_canonic,null,false, is_pref, 4) 
+FROM tstore.ingest_ns_viaNamePrefix
+WHERE NOT(is_canonic)
+;
+-- tlib.n2id(fk_canonic,1) conferir nsid
+SELECT tstore.upsert(term, nsid,NULL, is_canonic, tlib.n2id(fk_canonic,1), false, is_pref, 4) 
+FROM tstore.ingest_ns_viaNamePrefix
+WHERE NOT(is_canonic) AND tlib.n2id(fk_canonic,1) IS NOT NULL
+;
+-----
 CREATE TABLE tstore.nome_via (
  id  int  NOT null primary key,
  prefix_id  int NOT NULL  REFERENCES tstore.term(id), -- CHECK nsid=1
  name_id    int NOT NULL  REFERENCES tstore.term(id), -- CHECK nsid=2
  UNIQUE(prefix_id,name_id)
 );
-
-INSERT INTO tstore.nome_via(prefix_id,name_id) 
-  SELECT tstore.upsert(via_name_prefix,nsid,NULL,is_canonic,?convert, false, NULL, 2) as term_id 
-  , tstore.upsert(via_name,nsid,NULL,is_canonic,?convert, false, NULL, 2) as term_id
-FROM working.vw_osm_via_name
+INSERT INTO tstore.nome_via(prefix_id,name_id)
+  SELECT * FROM (
+    SELECT tlib.n2id(via_name_prefix,5) as prefix_id,
+       tstore.upsert(via_name,2 ,NULL, true,NULL, false, NULL,4) as name_id
+    FROM working.vw_osm_via_name
+  ) t WHERE prefix_id is not null
 ;
 ```
