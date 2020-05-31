@@ -3,7 +3,7 @@ As consultas abaixo permitem avaliar e normalizar nomes de via e códigos de est
 ```sql
 create schema working ;
 
-CREATE VIEW working.vw_osm_roads_names
+CREATE VIEW working.vw_osm_roads_names AS
   -- para recuperar nomes de rua ou estrada 
   SELECT DISTINCT  
        tags->>'ref' as ref, 
@@ -12,14 +12,60 @@ CREATE VIEW working.vw_osm_roads_names
   FROM planet_osm_roads 
   WHERE not(tags?'boundary')
 ;
-
-CREATE VIEW working.vw_osm_cod_estrada_municipal
-  -- Códigos de 3 letras como "ERS-591", que designam estradas municipais (conforme st_intersects(geom,municipio)).
-  SELECT  substr(  trim(regexp_split_to_table(tags->>'ref', ';')) , 1, 3) as ref, count(*) n
-     -- , array_agg(distinct funcao_cata_municipio do geom)
-  FROM planet_osm_roads 
-  WHERE not(tags?'boundary') AND tags->>'ref' ~* '^[a-z][a-z][a-z]\-\d'
-  GROUP BY 1
-  ORDER BY 1
+CREATE VIEW working.vw_osm_cod_estrada AS
+  -- Como não são padronizados, conferir o prefixo municipal conforme st_intersects(geom_segmento,geom_municipio).
+  SELECT ref 
+  FROM (
+    select distinct upper(trim(regexp_split_to_table(ref,'[;/]'))) as ref  
+    from working.vw_osm_roads_names
+  ) t 
+  WHERE ref ~ '^[A-Z]{2,3}\-\d+$'  -- municipais {3,3}
 ;
+-- nomes de via, muitos errados,
+-- select DISTINCT name from working.vw_osm_roads_names; -- "salida", "BR-123", 
+-- Prospecção de prefixos:
+-- select DISTINCT (regexp_split_to_array(name,'\s'))[1] from working.vw_osm_roads_names; -- "salida", "BR-123", 
+
+-- Obtendo pelos pontos:
+
+;
+CREATE VIEW working.vw_osm_addrstreet  AS
+ SELECT name
+   FROM (
+     SELECT DISTINCT tags->>'addr:street' AS name 
+     FROM planet_osm_point
+   ) t 
+ WHERE name !~ '\d\d|[;/]' -- evita códigos como br-116 ou "nome; outro nome", etc.
+;  
+```
+
+para estudos de segunda palavra no prefixo, "estrada municipal", "estrada vicinal", etc. conferir em 
+
+```sql
+CREATE VIEW working.vw_prefix_prospect AS  
+ SELECT pref
+ FROM (
+   select DISTINCT (regexp_split_to_array(name,'\s'))[1]
+   from working.vw_osm_roads_names
+ ) t(pref)
+ WHERE pref !~ '\d'
+
+ UNION 
+ 
+ SELECT pref
+ FROM (
+   select DISTINCT (regexp_split_to_array(name,'\s'))[1]
+   from working.vw_osm_addrstreet
+ ) t(pref)
+ WHERE pref !~ '\d'
+;
+
+select DISTINCT a[2] as second_prefix 
+from (
+  select DISTINCT regexp_split_to_array(name,'\s') 
+  from working.vw_osm_roads_names
+) t(a) 
+WHERE lower(a[1]) IN ('viaduto', 'ponte', 'saída', 'rua', 'caminho', 'linha', 'acesso', 'avenida', 'estrada', 'rodoanel', 'rodovia', 'vicinal', 'alameda', 'trevo', 'viaduto', 'pnte.', 'r.', 'av.', 'est.', 'rod.', 'ant.', 'rod. vic.', 'al.','pnte', 'r', 'av', 'est', 'rod', 'ant', 'rod. vic', 'al')
+;
+
 ```
