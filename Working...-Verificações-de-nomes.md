@@ -7,7 +7,8 @@ CREATE VIEW working.vw_osm_roads_names
   -- para recuperar nomes de rua ou estrada 
   SELECT DISTINCT  
        tags->>'ref' as ref, 
-       CASE WHEN tags->>'ref'!=tags->>'name' THEN coalesce(tags->>'name','') ELSE '' END as name 
+       CASE WHEN tags->>'ref'!=tags->>'name' THEN tags->>'name' ELSE '' END as name
+       -- dispensa coalesce pois "WHEN 1!=NULL THEN 1 ELSE 2" resulta em 2. 
   FROM planet_osm_roads 
   WHERE not(tags?'boundary')
 ;
