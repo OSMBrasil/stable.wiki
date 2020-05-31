@@ -36,7 +36,28 @@ CREATE VIEW working.vw_osm_addrstreet  AS
      FROM planet_osm_point
    ) t 
  WHERE name !~ '\d\d|[;/]' -- evita códigos como br-116 ou "nome; outro nome", etc.
-;  
+;
+ ---- FINAL 
+CREATE FUNCTION working.via_name_split(name text) RETURNS text[] AS $f$
+  SELECT regexp_match(
+    $1, 
+	'^(Acesso|Alameda|Alça|Anel|Avenida|Caminho|Córrego|Estrada|Estrada Municipal|Estrada Vicinal|Linha|Ponte|Rodoanel|Rodovia|Rodovia Estadual|Rodovia Municipal|Rodovia Vicinal|Rua|Saída|Trevo|Viaduto|Vicinal|Vila|Al\.?|Av\.?|Avnd\.?|Est\.?|Estr\.?|Pç\.?|Pça\.?|Pnte\.?|R\.?|Rod\.?|Rod\.? vic\.?|Trv\.?|Tv\.?)\s+(.+)$'
+	)
+$f$ LANGUAGE SQL IMMUTABLE;
+
+CREATE VIEW working.vw_osm_via_name AS  
+ SELECT p[1] AS via_name_prefix, p[2] as via_name
+ FROM (
+   SELECT DISTINCT  working.via_name_split(name) AS p
+   FROM  working.vw_osm_addrstreet
+   UNION 
+   SELECT DISTINCT  working.via_name_split(name)
+   FROM working.vw_osm_roads_names 
+ ) t
+ WHERE p IS NOT NULL;
+
+-- por fim registram-se os nomes novos e velhos, agregando citação de fonte com 
+-- SELECT tstore.upsert(via_name,x,y,z) FROM working.vw_osm_via_name;
 ```
 
 para estudos de segunda palavra no prefixo, "estrada municipal", "estrada vicinal", etc. conferir em 
