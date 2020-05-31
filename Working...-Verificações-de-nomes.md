@@ -27,7 +27,6 @@ CREATE VIEW working.vw_osm_cod_estrada AS
 -- select DISTINCT (regexp_split_to_array(name,'\s'))[1] from working.vw_osm_roads_names; -- "salida", "BR-123", 
 
 -- Obtendo pelos pontos:
-
 ;
 CREATE VIEW working.vw_osm_addrstreet  AS
  SELECT name
@@ -88,5 +87,42 @@ from (
 ) t(a) 
 WHERE lower(a[1]) IN ('viaduto', 'ponte', 'saída', 'rua', 'caminho', 'linha', 'acesso', 'avenida', 'estrada', 'rodoanel', 'rodovia', 'vicinal', 'alameda', 'trevo', 'viaduto', 'pnte.', 'r.', 'av.', 'est.', 'rod.', 'ant.', 'rod. vic.', 'al.','pnte', 'r', 'av', 'est', 'rod', 'ant', 'rod. vic', 'al')
 ;
+```
 
+## Preparo e upsert dos termos
+
+```sql
+CREATE EXTENSION IF NOT EXISTS unaccent; -- for unaccent()
+CREATE EXTENSION IF NOT EXISTS fuzzyStrMatch; -- for metaphone() and levenshtein()
+-- CREATE EXTENSION IF NOT EXISTS pgCrypto; -- for SHA1 and crc32.
+CREATE EXTENSION IF NOT EXISTS file_fdw;
+CREATE SERVER IF NOT EXISTS files FOREIGN DATA WRAPPER file_fdw;
+
+DROP FOREIGN TABLE IF EXISTS tstore.ingest_ns_viaNamePrefix CASCADE;
+CREATE FOREIGN TABLE tstore.ingest_ns_viaNamePrefix (
+	nsid int,
+	term text,
+	fk_canonic text,
+	is_canonic boolean,
+	is_pref boolean
+) SERVER files OPTIONS (
+	filename '/tmp/pg_io/ns_viaNamePrefix.csv',
+	format 'csv',
+	header 'true'
+);
+----------
+
+
+CREATE TABLE tstore.nome_via (
+ id  int  NOT null primary key,
+ prefix_id  int NOT NULL  REFERENCES tstore.term(id), -- CHECK nsid=1
+ name_id    int NOT NULL  REFERENCES tstore.term(id), -- CHECK nsid=2
+ UNIQUE(prefix_id,name_id)
+);
+
+INSERT INTO tstore.nome_via(prefix_id,name_id) 
+  SELECT tstore.upsert(via_name_prefix,nsid,NULL,is_canonic,?convert, false, NULL, 2) as term_id 
+  , tstore.upsert(via_name,nsid,NULL,is_canonic,?convert, false, NULL, 2) as term_id
+FROM working.vw_osm_via_name
+;
 ```
