@@ -139,8 +139,10 @@ CREATE TABLE tstore.nome_via (
 INSERT INTO tstore.nome_via(prefix_id,name_id)
   SELECT * FROM (
     SELECT tlib.n2id(via_name_prefix,5) as prefix_id,
-       tstore.upsert(via_name,2 ,NULL, true,NULL, false, NULL,4) as name_id
+           tstore.upsert(via_name,2 ,NULL, true,NULL, false, NULL,4) as name_id
     FROM working.vw_osm_via_name
-  ) t WHERE prefix_id is not null
+    WHERE via_name IS NOT NULl AND via_name_prefix IS NOT NULL AND length(via_name)>1
+  ) t 
+  WHERE prefix_id is not null AND name_id IS NOT NULL
 ;
 ```
