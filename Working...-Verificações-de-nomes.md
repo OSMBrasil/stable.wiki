@@ -145,7 +145,7 @@ SELECT count(*) FROM (
 ; --  1854
 
 INSERT INTO tstore.nome_via(prefix_id,name_id)
-  SELECT * FROM (
+  SELECT distinct prefix_id, name_id FROM (
     SELECT tlib.n2id(via_name_prefix,5) as prefix_id,
            tlib.n2id(via_name,2) as name_id
     FROM working.vw_osm_via_name
